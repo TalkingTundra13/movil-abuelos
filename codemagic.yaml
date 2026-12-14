@@ -1,11 +1,11 @@
 workflows:
   ios-workflow:
     name: Generar Proyecto iOS
-    instance_type: mac_mini_m2
+    instance_type: mac_mini_m1
     scripts:
       - name: Instalar XcodeGen y generar proyecto
         script: |
-          brew install xcodegen
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install xcodegen
           cd ios && xcodegen generate
     artifacts:
       - ios/AbueloOSFamilia.xcodeproj/**
