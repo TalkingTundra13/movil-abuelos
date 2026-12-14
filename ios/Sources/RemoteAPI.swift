@@ -3,7 +3,7 @@ import Foundation
 /// The family's Supabase (same URL and anon key as FamilyStore). FamilyStore keeps its HTTP
 /// helpers to itself: this is a small client of our own for the remote-order tables
 /// (docs/REMOTE_ORDERS.md).
-struct RemoteCloud {
+struct RemoteCloud: Equatable {
     let url: String
     let key: String
 
@@ -40,13 +40,45 @@ enum RemoteAPI {
 
     static func apps(_ cloud: RemoteCloud, elderId: String) async -> Result<[RemoteApp], RemoteAPIError> {
         let path = "elder_apps?elder_id=eq.\(esc(elderId))&order=label.asc"
-        return await rows(cloud, path).map { $0.map(RemoteApp.init(row:)).filter { !$0.itemId.isEmpty } }
+        return await rows(cloud, path).flatMap { FamilyAppsRules.inventory($0, elderId: elderId) }
     }
 
-    static func commands(_ cloud: RemoteCloud, elderId: String) async -> Result<[RemoteCommand], RemoteAPIError> {
-        let path = "elder_commands?elder_id=eq.\(esc(elderId))&order=created_at.desc&limit=10"
-            + "&select=id,kind,target,label,status,result,created_at"
-        return await rows(cloud, path).map { $0.map(RemoteCommand.init(row:)) }
+    /// Keep a waiting order visible even as other relatives send more than ten new ones.
+    static func commands(_ cloud: RemoteCloud, elderId: String, watching: [String] = []) async
+        -> Result<[RemoteCommand], RemoteAPIError> {
+        let path = "elder_commands?elder_id=eq.\(esc(elderId))&order=created_at.desc"
+            + "&select=elder_id,id,kind,target,label,status,result,created_at"
+        let recent: [[String: Any]]
+        switch await rows(cloud, path + "&limit=10") {
+        case .failure(let error): return .failure(error)
+        case .success(let list): recent = list
+        }
+        var records = recent
+        if recent.count == 10 {
+            let ids = watching.filter { UUID(uuidString: $0) != nil }.prefix(50)
+            let tracked = ids.isEmpty ? "" : ",id.in.(\(ids.joined(separator: ",")))"
+            switch await rows(cloud, path + "&or=(status.in.(pending,running)\(tracked))") {
+            case .failure(let error): return .failure(error)
+            case .success(let extra): records += extra
+            }
+        }
+        var found = Set<String>()
+        var orders: [RemoteCommand] = []
+        for record in records {
+            let order = RemoteCommand(row: record)
+            guard record["elder_id"] as? String == elderId, UUID(uuidString: order.id) != nil,
+                  !order.kind.isEmpty,
+                  ["pending", "running", "done", "failed", "rejected", "cancelled"].contains(order.status) else {
+                return .failure(.bad("No se pudieron comprobar las órdenes de este móvil."))
+            }
+            if found.insert(order.id).inserted { orders.append(order) }
+        }
+        // A successful POST followed by a filtered read is not proof of completion.
+        // Leave the original request on screen and suppress duplicates until we can verify it.
+        guard watching.prefix(50).allSatisfy(found.contains) else {
+            return .failure(.bad("La nube no muestra todas las solicitudes en curso. Comprueba el acceso antes de repetirlas."))
+        }
+        return .success(orders)
     }
 
     static func insert(_ cloud: RemoteCloud, row: [String: Any]) async -> Result<Void, RemoteAPIError> {
@@ -55,10 +87,20 @@ enum RemoteAPI {
     }
 
     /// Only while still pending. Ok(false): the phone had already picked it up.
-    static func cancel(_ cloud: RemoteCloud, commandId: String) async -> Result<Bool, RemoteAPIError> {
-        let path = "rest/v1/elder_commands?id=eq.\(esc(commandId))&status=eq.pending"
+    static func cancel(_ cloud: RemoteCloud, elderId: String, commandId: String) async -> Result<Bool, RemoteAPIError> {
+        let path = "rest/v1/elder_commands?elder_id=eq.\(esc(elderId))&id=eq.\(esc(commandId))&status=eq.pending"
         let r = await request(cloud, "PATCH", path, json: ["status": "cancelled"], prefer: "return=representation")
-        return check(r).map { !decodeRows($0).isEmpty }
+        return check(r).flatMap { data in
+            guard let records = decodeArray(data), records.count <= 1 else {
+                return .failure(.bad("No se pudo comprobar la cancelación. Actualiza el estado."))
+            }
+            guard let row = records.first else { return .success(false) }
+            guard row["id"] as? String == commandId, row["status"] as? String == "cancelled",
+                  row["elder_id"] == nil || row["elder_id"] as? String == elderId else {
+                return .failure(.bad("La respuesta no corresponde a esta orden."))
+            }
+            return .success(true)
+        }
     }
 
     // MARK: Volume orders (RemoteVolumeSection)
@@ -96,7 +138,12 @@ enum RemoteAPI {
     }
 
     static func rows(_ cloud: RemoteCloud, _ path: String) async -> Result<[[String: Any]], RemoteAPIError> {
-        check(await request(cloud, "GET", "rest/v1/\(path)", json: nil, prefer: nil)).map(decodeRows)
+        check(await request(cloud, "GET", "rest/v1/\(path)", json: nil, prefer: nil)).flatMap {
+            guard let list = decodeArray($0) else {
+                return .failure(.bad("La nube ha devuelto una respuesta incompleta. Vuelve a intentarlo."))
+            }
+            return .success(list)
+        }
     }
 
     static func check(_ r: Response) -> Result<Data?, RemoteAPIError> {
@@ -111,9 +158,16 @@ enum RemoteAPI {
         return .failure(.http(r.status, ""))
     }
 
-    static func decodeRows(_ data: Data?) -> [[String: Any]] {
-        guard let data, let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return [] }
-        return list
+    private static func decodeArray(_ data: Data?) -> [[String: Any]]? {
+        guard let data else { return nil }
+        return try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
+    }
+
+    private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+            completionHandler(nil)
+        }
     }
 
     static func request(_ cloud: RemoteCloud, _ method: String, _ path: String,
@@ -121,15 +175,16 @@ enum RemoteAPI {
         guard let url = URL(string: "\(cloud.url)/\(path)") else {
             return Response(data: nil, status: 0, error: "dirección no válida")
         }
-        var req = URLRequest(url: url, timeoutInterval: timeout)
+        var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        req.setValue("no-store", forHTTPHeaderField: "Cache-Control")
         req.httpMethod = method
         req.setValue(cloud.key, forHTTPHeaderField: "apikey")
-        req.setValue("Bearer \(cloud.key)", forHTTPHeaderField: "Authorization")
+        if PhotoRules.usesBearer(cloud.key) { req.setValue("Bearer \(cloud.key)", forHTTPHeaderField: "Authorization") }
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if let prefer { req.setValue(prefer, forHTTPHeaderField: "Prefer") }
         if let json { req.httpBody = try? JSONSerialization.data(withJSONObject: json) }
         do {
-            let (data, resp) = try await URLSession.shared.data(for: req)
+            let (data, resp) = try await URLSession.shared.data(for: req, delegate: NoRedirect())
             return Response(data: data, status: (resp as? HTTPURLResponse)?.statusCode ?? 0, error: nil)
         } catch {
             return Response(data: nil, status: 0, error: error.localizedDescription)

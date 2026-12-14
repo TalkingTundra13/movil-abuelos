@@ -2,6 +2,26 @@
 
 Las notas completas de cada versión están en [Releases](https://github.com/htsecurity/movil-abuelos/releases).
 
+## v3.4.0 · AbueloOS 3.4 y Familia 2.2 para Android
+
+[Instalar o actualizar por USB](https://htsecurity.github.io/abueloos-instalador/) · [Guía de Familia](https://github.com/htsecurity/movil-abuelos/blob/v3.4.0/familia-android/README.md)
+
+Esta edición abierta reúne el nuevo diseño de Inicio, pictogramas opcionales, más páginas de accesos y videollamadas familiares. Conserva PREGUNTAR, el asistente de comandos sencillos.
+
+- **En el móvil de la persona mayor**, mantén pulsada la fecha cuatro segundos y abre **Familia → Funciones → Inicio con pictogramas y minúsculas** si prefieres ese diseño. En **Más cosas** encontrarás más accesos.
+- **En el móvil del familiar**, instala Familia 2.2. Puedes añadir una foto al preparar recordatorios y configurar las videollamadas con una clave distinta por persona.
+- Las videollamadas requieren dos Android vinculados, una nube familiar HTTPS con Supabase Realtime y WebView actualizado. Prueba antes el timbre. La recepción y la conexión dependen de la red, los permisos y el modelo.
+
+### Instalación y actualización
+
+Elige **Conservar mis datos** en el instalador web. En un teléfono que ya tiene la app, elige **Actualizar y conservar mis datos**. La protección completa es opcional y tiene requisitos adicionales. Haz copia de lo importante antes de empezar. Si la firma no coincide, conserva la instalación existente y usa su clave original para actualizar.
+
+Descarga **AbueloOS-3.4.apk** para el teléfono de la persona mayor (Android 9 o superior) y **Familia-2.2.apk** para el otro teléfono (Android 8 o superior). Instalar un APK directamente no activa por sí solo la administración del dispositivo. El fichero **SHA256SUMS** contiene las huellas de ambos APK.
+
+La etiqueta v3.4.0 adopta la numeración de la aplicación Android. El APK del instalador anterior se identificaba en Android como 2.0, código 2. El nuevo es 3.4, código 7, con el mismo certificado. No hace falta instalar ninguna versión intermedia.
+
+Se comprobó la actualización en un emulador Android 10. Tras reiniciar, si Android pregunta qué aplicación usar como inicio, selecciona AbueloOS y pulsa **Siempre** si quieres dejarlo como pantalla principal. Antes de entregar el teléfono, comprueba los accesos, el sonido y los avisos. La prueba en emulador no cubre todos los modelos ni una conexión USB física.
+
 ## v0.3.0
 
 **En su móvil (Android):**

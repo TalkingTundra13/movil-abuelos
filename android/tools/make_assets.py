@@ -163,7 +163,9 @@ def main():
     photo, out = Path(sys.argv[1]), Path(sys.argv[2])
     project_dir = Path(__file__).resolve().parent.parent
     nano_dir = project_dir / "res_nano"
-    nano_dir.mkdir(parents=True, exist_ok=True)
+    missing = [name for name in ASSET_NAMES if not any(nano_dir.glob(f"{name}*.*"))]
+    if missing:
+        raise SystemExit("Missing required res_nano art: " + ", ".join(missing))
 
     im = ImageOps.exif_transpose(Image.open(photo)).convert("RGB")
 
@@ -178,12 +180,13 @@ def main():
     # Process Nano Banana assets from res_nano/
     for name in ASSET_NAMES:
         candidates = sorted(nano_dir.glob(f"{name}*.*"))
-        if candidates:
-            src_img = Image.open(candidates[-1])
+        with Image.open(candidates[-1]) as src_img:
             pad = 0.03 if name.startswith("avatar_") else 0.07
             processed = smart_square_trim(src_img, TILE_PX, pad_ratio=pad)
-        else:
-            processed = render_fallback_3d(name, TILE_PX)
+        # Reject empty cards and shadow-only images before signing.
+        top = processed.convert("L").crop((0, 0, TILE_PX, TILE_PX * 2 // 3))
+        if sum(top.histogram()[:210]) < top.width * top.height // 100:
+            raise SystemExit(f"Empty illustration: {name}")
         processed.save(drawable / f"nb_{name}.jpg", "JPEG", quality=92)
 
     make_radio_logos(project_dir / "res_logos", drawable)

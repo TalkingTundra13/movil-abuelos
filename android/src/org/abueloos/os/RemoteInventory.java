@@ -75,7 +75,7 @@ final class RemoteInventory {
             JSONObject row = e.getValue();
             boolean changed = !sameElder || !hashes.optString(e.getKey()).equals(previous.optString(e.getKey(), ""));
             if (changed) {
-                put(row, "icon_png", "app".equals(row.optString("kind")) ? iconBase64(c, row.optString("package_name")) : "");
+                put(row, "icon_png", !row.optString("package_name").isEmpty() ? iconBase64(c, row.optString("package_name")) : "");
                 withIcon.put(row);
             } else {
                 withoutIcon.put(row);
@@ -151,6 +151,7 @@ final class RemoteInventory {
         for (RemoteStore.CustomButton b : buttons.values()) {
             if (b.isWeb()) rows.put(b.itemId, webRow(elderId, b));
         }
+        RemoteLayout.inventory(c, rows, elderId);
         return rows;
     }
 

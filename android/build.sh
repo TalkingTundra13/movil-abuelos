@@ -23,7 +23,7 @@ if [ ! -f "$PHOTO" ]; then
   mkdir -p ../assets
   python3 -c '
 from PIL import Image
-img = Image.new("RGB", (1080, 720), (15, 23, 42))
+img = Image.new("RGB", (1080, 720), (22, 74, 96))
 img.save("../assets/foto_familia.jpg", "JPEG", quality=90)
 '
 fi
@@ -90,17 +90,23 @@ PY
   MANIFEST=build/AndroidManifest.xml
   DEV_RES=build/res-dev.zip
   echo "DEV_LOCAL build: http allowed only to 10.0.2.2, 127.0.0.1 and localhost"
+else
+  MANIFEST=build/AndroidManifest.xml
+  sed '/[.]TEST_ORDER"/d' AndroidManifest.xml > "$MANIFEST"
 fi
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" compile --dir build/res-gen -o build/res-gen.zip
-"$BT/aapt2" link -I "$JAR" --manifest "$MANIFEST" --java build/gen \
+# Optional offline sentences with their attribution notices. openFd needs stored MP3s.
+mkdir -p build/voice_assets
+if [ -d tools/voice_assets ]; then cp -R tools/voice_assets/. build/voice_assets/; fi
+"$BT/aapt2" link -A build/voice_assets -0 mp3 -I "$JAR" --manifest "$MANIFEST" --java build/gen \
   --min-sdk-version 28 --target-sdk-version 36 -o build/unsigned.apk build/res.zip build/res-gen.zip $DEV_RES
-javac -encoding UTF-8 -Xlint:all -Xlint:-options -Xlint:-deprecation --release 11 -classpath "$JAR" \
+javac -encoding UTF-8 -Xlint:all -Xlint:-options -Xlint:-deprecation --release 11 -classpath "$JAR:build/classes" \
   -d build/classes $(find src build/gen -name '*.java')
 "$BT/d8" --release --min-api 28 --lib "$JAR" --output build/dex $(find build/classes -name '*.class')
 cp build/unsigned.apk build/with-dex.apk
 (cd build/dex && zip -q -j ../with-dex.apk classes.dex)
-"$BT/zipalign" -p -f 4 build/with-dex.apk build/aligned.apk
+"$BT/zipalign" -P 16 -f 4 build/with-dex.apk build/aligned.apk
 "$BT/apksigner" sign --ks "$KS" --ks-key-alias abueloos --ks-pass env:ABUELOOS_KS_PASS \
   --key-pass env:ABUELOOS_KS_PASS --out abueloos.apk build/aligned.apk
 "$BT/apksigner" verify abueloos.apk && echo "BUILT $(pwd)/abueloos.apk ($(du -h abueloos.apk | cut -f1))"

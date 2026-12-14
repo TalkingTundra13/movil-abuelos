@@ -9,6 +9,12 @@
   <img src="docs/banner.png" alt="AbueloOS: un móvil que tus abuelos sí saben usar. Android para ellos, iPhone o Android para la familia. Gratis y open source." width="100%">
 </p>
 
+**[AbueloOS 3.4 · Instalar o actualizar por cable](https://htsecurity.github.io/abueloos-instalador/)**
+
+La opción **Conservar mis datos** permite instalar o actualizar sin formatear el móvil. El instalador solo instala AbueloOS. Usa el segundo APK en el móvil del familiar.
+
+[AbueloOS 3.4 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/AbueloOS-3.4.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [v3.4.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+
 <p align="center">
   <a href="https://github.com/htsecurity/movil-abuelos/stargazers"><img alt="Estrellas" src="https://img.shields.io/github/stars/htsecurity/movil-abuelos?style=flat&amp;label=estrellas&amp;logo=github"></a>
   <a href="https://github.com/htsecurity/movil-abuelos/releases/latest"><img alt="Última versión" src="docs/badges/version.svg"></a>
@@ -43,7 +49,7 @@ AbueloOS Familia (iPhone o Android) deja a hijos y nietos ver cómo está y camb
 > Video tutorial (Spanish): [install it for free by asking an AI](https://youtu.be/6awlkdtrnnU).
 
 **¿No sabes programar?** Instálalo gratis pidiéndoselo a una IA: [mira el tutorial en vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
-o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia). Novedades de esta versión: [v0.3.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v0.3.0). Esa versión no incluye un APK. La prueba de la que habla esta página se hizo en un emulador.
+o [sigue la guía paso a paso](#instalar-abueloos-gratis-pidiéndoselo-a-una-ia).
 
 **¿Lo quieres ya preparado?** Si no te apetece montarlo tú, apúntate a la
 [lista de espera del móvil ya preparado](https://htsecurity.github.io/movil-abuelos/#lista). El formulario aún no está
@@ -53,6 +59,15 @@ No pagas nada ahora, te contactamos cuando esté listo y decides entonces. **¿T
 son públicas: no pongas en ellas tu correo, tu teléfono ni datos de tu familia.
 
 ![AbueloOS en Android y AbueloOS Familia en iPhone](docs/capturas.jpg)
+
+## Novedades de la 3.4
+
+- Inicio renovado con ilustraciones, más páginas para los accesos y un modo opcional con pictogramas y minúsculas. Mantén pulsada la fecha cuatro segundos y abre **Familia → Funciones**.
+- Avisos hablados con [frases locales y créditos de voz](android/tools/voice_assets/voz/AVISOS.txt).
+- [Videollamadas y ayuda entre dos Android](familia-android/README.md#videollamada-entre-dos-android) con una clave por familiar. Requiere vinculación y una nube familiar compatible.
+- Familia 2.2 para Android permite añadir fotos y revisar las horas de los recordatorios.
+
+[Lee los cambios y las instrucciones de actualización](CHANGELOG.md). Si usas una compilación propia, conserva tu clave de firma. La instalación con el script de protección completa que se describe más abajo es opcional.
 
 ## Novedades de la v0.3.0
 
@@ -119,7 +134,7 @@ y lo pasa al móvil por el cable. Tú preparas el móvil y le das permiso en cad
 **En vídeo:** [el tutorial completo, paso a paso (5:39)](https://youtu.be/6awlkdtrnnU) o
 [la versión corta (59 s)](https://youtube.com/shorts/R6EomOn8PAM).
 
-> ⚠️ **Se borra todo lo del móvil.** Para instalar AbueloOS, el móvil tiene que estar restablecido de fábrica
+> ⚠️ **Se borra todo lo del móvil.** Para la protección completa de esta guía, el móvil tiene que estar restablecido de fábrica
 > y sin cuenta de Google. Antes, guarda las fotos, los contactos y lo que quieras conservar.
 
 > **Qué hemos probado.** El 9 de diciembre de 2026, después de varios ensayos, hicimos la prueba que cuenta esta página. Usamos
@@ -419,7 +434,8 @@ contando qué móviles usáis y qué ves en pantalla (sin pegar la clave, correo
 
 ## Privacidad
 
-- Los datos de la familia solo van al proyecto de Supabase que tú configures. No hay analítica.
+- Las videollamadas utilizan WebRTC, señalización en la nube familiar y un servicio STUN de Google para buscar la ruta de conexión. [Más información](docs/privacidad.html#video).
+- Los datos de gestión familiar se sincronizan con el proyecto de Supabase que tú configures. No hay analítica.
   (La radio y WhatsApp se conectan, claro, a sus propios servidores.)
 - Los mapas de la app de la familia vienen de Apple Maps (iPhone) o de OpenStreetMap (Android): al verlos,
   ese servicio sabe qué zona del mapa estás mirando. «Abrir en Mapas» le pasa su posición a la app de mapas de tu móvil.

@@ -123,6 +123,9 @@ public final class AskActivity extends Activity {
         VoiceSpeaker.stop(); // never listen to ourselves
         AskDevice.stopSlow();
         screen.stopReading();
+        if(checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)!=0){
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},37);return;
+        }
         if (!listener.start()) {
             sayMessage(getString(R.string.ask_no_mic));
             return;
@@ -130,10 +133,19 @@ public final class AskActivity extends Activity {
         turn++;
         if (!AskDevice.isTorchOn()) screen.showQuestions();
         screen.setListening(true);
-        screen.showMessage(getString(R.string.ask_listening));
+        screen.showMessage("Preparando el micrófono…");
     }
 
+    @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){
+        super.onRequestPermissionsResult(code,p,result);
+        if(code==37){
+            if(result.length>0&&result[0]==0)handler.postDelayed(()->{if(visible)onTalkPressed();},300);
+            else sayMessage("No puedo oírte sin permiso de micrófono. Usa los botones.");
+        }
+    }
     private final class Heard implements AskListener.Callback {
+        public void ready(){screen.showMessage("Te escucho…");}
+        public void processing(){screen.showMessage("Un momento…");}
         @Override
         public void onPartial(String text) {
             screen.showMessage("«" + text + "»");
@@ -144,7 +156,7 @@ public final class AskActivity extends Activity {
             screen.setListening(false);
             final int myTurn = ++turn;
             new Thread(() -> {
-                String best = AskBrain.bestGuess(getApplicationContext(), guesses);
+                String best = guesses.size()==1?guesses.get(0):AskBrain.bestGuess(getApplicationContext(), guesses);
                 runOnUiThread(() -> {
                     if (myTurn == turn) ask(best);
                 });
@@ -233,7 +245,7 @@ public final class AskActivity extends Activity {
         screen.read();
     }
 
-    private void sayMessage(String text) {
+    void sayMessage(String text) {
         screen.showMessage(text);
         VoiceSpeaker.speak(this, text); // the answer to her own tap
     }

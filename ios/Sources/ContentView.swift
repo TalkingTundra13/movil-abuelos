@@ -89,6 +89,8 @@ struct CloudButton: View {
                 Label("Fallo de la nube", systemImage: "exclamationmark.icloud.fill").foregroundStyle(Brand.danger)
             }
         }
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(.rect)
         .accessibilityHint("Abre la conexión con los móviles")
     }
 }
@@ -113,7 +115,9 @@ struct ElderPicker: View {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
             }
-            .onAppear { proxy.scrollTo(store.selectedElderId, anchor: .center) }
+            .onChange(of: store.selectedElderId, initial: true) {
+                proxy.scrollTo(store.selectedElderId, anchor: .center)
+            }
         }
         .sensoryFeedback(.selection, trigger: store.selectedElderId)
     }

@@ -68,6 +68,7 @@ final class RemoteAppsSheet {
     static void pauseOpen() {
         if (current == null) return;
         current.paused = true;
+        current.releasePairingLight();
         current.handler.removeCallbacks(current.poll);
     }
 
@@ -125,6 +126,7 @@ final class RemoteAppsSheet {
     }
 
     private void stop() {
+        releasePairingLight();
         open = false;
         handler.removeCallbacksAndMessages(null);
     }
@@ -169,7 +171,7 @@ final class RemoteAppsSheet {
         List<String> out = new ArrayList<>();
         if (data == null) return out;
         for (RemoteCloud.AppItem it : data.apps) {
-            if (!it.updatedAt.equals(iconStamps.get(it.itemId))) out.add(it.itemId);
+            if (!it.itemId.startsWith("button:") && !it.updatedAt.equals(iconStamps.get(it.itemId))) out.add(it.itemId);
         }
         return out;
     }
@@ -240,7 +242,7 @@ final class RemoteAppsSheet {
         LinearLayout card = Ui.card(a);
         String code = RemotePairing.code(a, elderId);
         int apps = 0;
-        if (data != null) for (RemoteCloud.AppItem it : data.apps) if (!it.isWeb()) apps++;
+        if (data != null) for (RemoteCloud.AppItem it : data.apps) if (!it.isWeb() && !it.itemId.startsWith("button:")) apps++;
         String sub = (code != null ? "Vinculado" : "Sin vincular") + (data != null ? " · " + apps + " apps" : "");
         card.addView(Ui.cardHeader(a, "Móvil de " + name, sub, R.drawable.ic_smartphone,
                 code != null ? Ui.CALL_GREEN : Ui.ORANGE));
@@ -269,7 +271,28 @@ final class RemoteAppsSheet {
                 })));
     }
 
+    private boolean lightStarted;
+    private final android.view.ViewTreeObserver.OnWindowFocusChangeListener lightFocus = focused -> {
+        if (!focused) releasePairingLight();
+    };
+    private void pairingLight() {
+        android.view.Window w = sheet.dialog.getWindow();
+        if (w == null || lightStarted || paused) return;
+        lightStarted = true;
+        w.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE |
+                android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        w.getDecorView().getViewTreeObserver().addOnWindowFocusChangeListener(lightFocus);
+        handler.postDelayed(this::releasePairingLight, 180_000);
+    }
+    private void releasePairingLight() {
+        android.view.Window w = sheet.dialog.getWindow();
+        if (w == null || !lightStarted) return;
+        w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        w.getDecorView().getViewTreeObserver().removeOnWindowFocusChangeListener(lightFocus);
+    }
+
     private void fillPairing(LinearLayout card) {
+        pairingLight();
         TextView how = Ui.body(a, "En su móvil: mantén pulsada 4 segundos la fecha de arriba para abrir la"
                 + " pantalla FAMILIA, toca «Vincular la app de la familia» y escribe aquí el código que sale.");
         how.setPadding(0, Ui.dp(a, 10), 0, Ui.dp(a, 4));
@@ -278,6 +301,8 @@ final class RemoteAppsSheet {
                 | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);
         field.setBackground(Ui.rounded(Ui.FILL, Ui.dp(a, 10)));
+        field.setSaveEnabled(false);
+        field.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
         card.addView(field);
         TextView msg = Ui.text(a, "", 14, Ui.DANGER, false);
         card.addView(msg, Ui.matchWrap());
@@ -290,6 +315,8 @@ final class RemoteAppsSheet {
                 msg.setText(why);
                 return;
             }
+            releasePairingLight();
+            field.setText("");
             RemotePairing.pair(a, elderId, typed);
             renderAll();
             // The first order checks the code: if it does not match, it comes back «Rechazada».
@@ -437,7 +464,7 @@ final class RemoteAppsSheet {
 
     int homeButtonCount() {
         int n = 0;
-        if (data != null) for (RemoteCloud.AppItem it : data.apps) if (it.onHome) n++;
+        if (data != null) for (RemoteCloud.AppItem it : data.apps) if (it.onHome && !it.itemId.startsWith("button:")) n++;
         return n;
     }
 }

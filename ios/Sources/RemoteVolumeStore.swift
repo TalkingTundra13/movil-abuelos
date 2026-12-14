@@ -203,7 +203,7 @@ final class RemoteVolumeStore: ObservableObject {
 
         var withdrawn: [String] = []
         for pending in rows where pending.status == "pending" {
-            switch await RemoteAPI.cancel(cloud, commandId: pending.id) {
+            switch await RemoteAPI.cancel(cloud, elderId: elder, commandId: pending.id) {
             // false = their phone took it meanwhile: the new order still goes after it and wins.
             case .success(let cancelled): if cancelled { withdrawn.append(pending.id) }
             case .failure(let error): finishSend(elder, epoch, error: error.message, withdrawn: withdrawn); return

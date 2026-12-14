@@ -13,7 +13,7 @@ import java.util.Set;
 
 /**
  * One home tile: its photoreal art, its label and what it opens. The home grid is always 3 rows of
- * 2 (6 cells) on each of its two pages. With more than 6 tiles, cell 6 of page 1 is MÁS COSAS and
+ * 2 (6 cells) on each of its pages. With more than 6 tiles, cell 6 of page 1 is MÁS COSAS and
  * the rest go to page 2. The order is the family's (AbueloStore.tileOrder), else the order
  * homeTiles adds them in (the built-in tiles, then the family's buttons).
  */
@@ -24,9 +24,28 @@ final class Tile {
     static final int PAGE_CELLS = 6;
     static final int COLUMNS = 2;
     /** Content tiles at most (5 on page 1, 5 on page 2), plus MÁS COSAS. */
-    static final int MAX_TILES = 10;
-    /** INTERNET, the simple browser: a phone-only key, added last and only when there is room. */
+    static final int MAX_TILES = 10; // built-in and custom buttons before optional shortcuts
+    static final int MAX_WITH_SHORTCUTS = MAX_TILES + 3;
+    /** INTERNET, the simple browser: a phone-only key, added after family buttons and only when there is room. */
     static final String KEY_INTERNET = "internet";
+
+    // Lowest priority. A custom button for the same package always takes precedence.
+    static final Tile[] OPTIONAL_APPS = {
+            new Tile("youtube", R.string.tile_youtube, 0, null, "com.google.android.youtube"),
+            new Tile("maps", R.string.tile_maps, 0, null, "com.google.android.apps.maps")
+    };
+
+    static boolean useWebVideo(boolean nativeReady, boolean hidden, boolean enabled) {
+        return enabled && !hidden && !nativeReady;
+    }
+
+    static boolean fitsApp(List<Tile> tiles, Tile app) {
+        if (tiles.size() >= MAX_WITH_SHORTCUTS) return false;
+        for (Tile t : tiles) {
+            for (String pkg : t.externalPackages) if (pkg.equals(app.externalPackages[0])) return false;
+        }
+        return true;
+    }
 
     final String key;
     final int labelRes;
@@ -152,6 +171,20 @@ final class Tile {
                     InternetActivity.class));
         }
 
+        for (Tile app : OPTIONAL_APPS) {
+            if (!fitsApp(list, app)) continue;
+            boolean enabled = AbueloStore.isTileEnabled(c, app.key, true);
+            boolean hidden = RemoteStore.hiddenPackages(c).contains(app.externalPackages[0]);
+            boolean ready = app.launchIntent(c) != null;
+            if (enabled && !hidden && ready) list.add(app);
+            else if ("youtube".equals(app.key) && useWebVideo(ready, hidden, enabled)) {
+                Intent video = new Intent(c, InternetActivity.class).setAction(Intent.ACTION_VIEW)
+                        .setData(android.net.Uri.parse("https://m.youtube.com/"));
+                list.add(new Tile(app.key, app.labelRes, null, R.drawable.nb_tile_web_tv,
+                        "", null, video, false));
+            }
+        }
+
         Map<String, Tile> byKey = new LinkedHashMap<>();
         for (Tile t : list) byKey.put(t.key, t);
         List<Tile> ordered = new ArrayList<>();
@@ -161,18 +194,10 @@ final class Tile {
         return ordered;
     }
 
-    /**
-     * Whether INTERNET is on. The first time this version runs the default is decided once and
-     * stored: on for a new phone, off for a phone that was already set up with an older version
-     * (so its pages do not change under her). The family switches it in the panel.
-     */
+    // Older builds stored both automatic and explicit "off" in the same preference.
+    // Preserve that choice. Unset means enabled even on an already configured phone.
     static boolean internetTileOn(Context c) {
-        boolean ifOn = AbueloStore.isTileEnabled(c, KEY_INTERNET, true);
-        boolean ifOff = AbueloStore.isTileEnabled(c, KEY_INTERNET, false);
-        if (ifOn == ifOff) return ifOn; // already decided (or switched by the family)
-        boolean on = internetDefault(isUpdate(c), hasSetUp(c));
-        AbueloStore.setTileEnabled(c, KEY_INTERNET, on);
-        return on;
+        return AbueloStore.isTileEnabled(c, KEY_INTERNET, true);
     }
 
     /** INTERNET is on the home grid now (it is on and there was room for it). */
@@ -183,34 +208,9 @@ final class Tile {
         return false;
     }
 
-    /** Pure: a fresh install gets INTERNET; an update of a phone already set up does not. */
-    static boolean internetDefault(boolean updatedFromOlder, boolean alreadySetUp) {
-        return !(updatedFromOlder && alreadySetUp);
-    }
-
     /** Pure: INTERNET is added only when it is on and there is room for one more content tile. */
     static boolean addsInternet(int contentTiles, boolean on) {
-        return on && contentTiles < MAX_TILES;
-    }
-
-    /** Installed over an older version (an install never updated has both times equal). */
-    private static boolean isUpdate(Context c) {
-        try {
-            android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
-            return pi.lastUpdateTime > pi.firstInstallTime;
-        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-            return true;
-        }
-    }
-
-    /** The phone already serves an elder: a profile, the cloud, the family's order or PIN, a number. */
-    private static boolean hasSetUp(Context c) {
-        if (!AbueloStore.elderId(c).isEmpty() || !AbueloStore.supabaseUrl(c).isEmpty()) return true;
-        if (!AbueloStore.tileOrder(c).isEmpty() || AbueloStore.hasFamilyPin(c)) return true;
-        for (AbueloStore.ContactItem it : AbueloStore.contacts(c)) {
-            if (!it.phone.isEmpty()) return true; // the three placeholders have no number
-        }
-        return false;
+        return on && contentTiles < MAX_WITH_SHORTCUTS;
     }
 
     /**
@@ -228,7 +228,11 @@ final class Tile {
         for (String k : present) {
             if (!out.contains(k) && !KEY_MORE.equals(k)) out.add(k);
         }
-        return out.size() > MAX_TILES ? new ArrayList<>(out.subList(0, MAX_TILES)) : out;
+        int max = MAX_TILES;
+        for (String shortcut : Arrays.asList(KEY_INTERNET, "youtube", "maps")) {
+            if (have.contains(shortcut)) max++;
+        }
+        return out.size() > max ? new ArrayList<>(out.subList(0, max)) : out;
     }
 
     /**
@@ -241,10 +245,14 @@ final class Tile {
             out.add(new ArrayList<>(ordered));
             return out;
         }
-        List<String> first = new ArrayList<>(ordered.subList(0, PAGE_CELLS - 1));
-        first.add(KEY_MORE);
-        out.add(first);
-        out.add(new ArrayList<>(ordered.subList(PAGE_CELLS - 1, ordered.size())));
+        int start = 0;
+        while (ordered.size() - start > PAGE_CELLS) {
+            List<String> next = new ArrayList<>(ordered.subList(start, start + PAGE_CELLS - 1));
+            next.add(KEY_MORE);
+            out.add(next);
+            start += PAGE_CELLS - 1;
+        }
+        out.add(new ArrayList<>(ordered.subList(start, ordered.size())));
         return out;
     }
 

@@ -89,7 +89,7 @@ final class RemoteAppsList {
     String homeKey() {
         StringBuilder sb = new StringBuilder();
         for (RemoteCloud.AppItem it : s.data.apps) {
-            if (it.onHome) {
+            if (it.onHome || it.itemId.startsWith("button:")) {
                 sb.append(it.itemId).append(it.buttonLabel).append(it.updatedAt).append(s.icon(it.itemId) != null).append(';');
             }
         }
@@ -107,12 +107,45 @@ final class RemoteAppsList {
     // ------------------------------------------------------------------------------------------
     // "En su pantalla de inicio"
 
+    private void builtIns(LinearLayout box) {
+        if (s.data==null) return;
+        LinearLayout group=Ui.card(a);
+        boolean any=false;
+        for (RemoteCloud.AppItem it:s.data.apps) {
+            if (!it.itemId.startsWith("button:")) continue;
+            if (any) group.addView(Ui.divider(a,0));
+            any=true;
+            group.addView(Ui.body(a,it.title()));
+            group.addView(Ui.caption(a,it.buttonLabel));
+            if (java.util.Arrays.asList("radio","internet","maps","whatsapp","youtube").contains(it.itemId.substring(7))) {
+                String action=it.onHome?"Ocultar botón":"Mostrar botón";
+                group.addView(Ui.secondaryButton(a,action,Ui.ACCENT,v -> Ui.confirm(a,action+" de "+it.title()+"?",
+                    "Solo cambia el acceso en su pantalla. La aplicación se conserva.",action,
+                    () -> s.sendFrom((TextView)v,"refresh_apps",it.itemId,"",RemoteSigning.argsJson("visible",!it.onHome),
+                        "Cambio solicitado. Comprueba abajo el resultado.",null))));
+            }
+        }
+        if (!any) return;
+        box.addView(group);
+        box.addView(Ui.sectionHeader(a,"Copia de accesos"));
+        box.addView(Ui.caption(a,"Guarda qué botones aparecen y en qué orden. La copia queda en su móvil."));
+        for (boolean save:new boolean[]{true,false}) {
+            String title=save?"Guardar accesos":"Recuperar accesos";
+            box.addView(Ui.secondaryButton(a,title,Ui.ACCENT,v -> Ui.confirm(a,title+"?",
+                save?"Sustituirá la copia anterior.":"Recupera la copia. Para deshacer, pulsa Recuperar de nuevo.",title,
+                () -> s.sendFrom((TextView)v,"refresh_apps",save?"access:save":"access:restore","","{}",
+                    "Solicitud en cola. Comprueba abajo el resultado.",null))));
+        }
+        box.addView(Ui.sectionHeader(a,"Botones añadidos"));
+    }
+
     void fillHome(LinearLayout box) {
+        builtIns(box);
         LinearLayout card = Ui.card(a, 0);
         int n = 0;
         if (s.data != null) {
             for (RemoteCloud.AppItem it : s.data.apps) {
-                if (!it.onHome) continue;
+                if (!it.onHome || it.itemId.startsWith("button:")) continue;
                 if (n++ > 0) card.addView(Ui.divider(a, 68));
                 String title = it.buttonLabel.isEmpty() ? it.title() : FamilyLabels.forDisplay(it.buttonLabel);
                 String sub = it.isWeb() ? "Enlace: " + it.url : "Abre " + it.title();
@@ -129,7 +162,7 @@ final class RemoteAppsList {
             card.addView(t, Ui.matchWrap());
         }
         box.addView(card);
-        box.addView(Ui.footer(a, "Salen en su inicio debajo de los botones fijos. Como mucho "
+        box.addView(Ui.footer(a, "Se pueden añadir hasta "
                 + RemoteAppsSheet.MAX_HOME_BUTTONS + " botones propios."));
     }
 
@@ -141,7 +174,7 @@ final class RemoteAppsList {
         int n = 0;
         if (s.data != null) {
             for (RemoteCloud.AppItem it : s.data.apps) {
-                if (it.isWeb()) continue;
+                if (it.isWeb() || it.itemId.startsWith("button:")) continue;
                 if (n++ > 0) card.addView(Ui.divider(a, 68));
                 card.addView(appRow(it));
                 if (it.itemId.equals(expanded)) card.addView(actions(it));
@@ -291,7 +324,11 @@ final class RemoteAppsList {
             case "remove_button": return "Quitar botón de " + app;
             case "hide_app": return "Ocultar " + app;
             case "show_app": return "Mostrar " + app;
-            case "refresh_apps": return "Actualizar la lista de apps";
+            case "refresh_apps":
+                if ("access:save".equals(o.target)) return "Guardar accesos";
+                if ("access:restore".equals(o.target)) return "Recuperar accesos";
+                if (o.target.startsWith("button:")) return "Cambiar botón de " + app;
+                return "Actualizar la lista de apps";
             case VolumeArgs.KIND: return "Volumen";
             default: break;
         }

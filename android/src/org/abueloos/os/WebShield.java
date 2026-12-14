@@ -237,7 +237,7 @@ final class WebShield {
         s.setGeolocationEnabled(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setTextZoom(TEXT_ZOOM_PERCENT);
-        s.setSupportMultipleWindows(false);
+        s.setSupportMultipleWindows(true); // onCreateWindow refuses popup windows
         s.setJavaScriptCanOpenWindowsAutomatically(false);
         s.setMediaPlaybackRequiresUserGesture(true);
         s.setSupportZoom(false);
@@ -287,12 +287,23 @@ final class WebShield {
     }
 
     /** herTap: she asked for this address herself (only then may a WhatsApp chat open). */
+    private static boolean youtube(String url){
+        String h=WebRules.host(url);
+        return "youtube.com".equals(h)||"www.youtube.com".equals(h)||"m.youtube.com".equals(h);
+    }
+    private static void adjustText(WebView w,String url){
+        // Fixed-height video titles overlap at the reading zoom used for ordinary pages.
+        int zoom=youtube(url)?100:TEXT_ZOOM_PERCENT;
+        if(w.getSettings().getTextZoom()!=zoom)w.getSettings().setTextZoom(zoom);
+    }
     private void go(WebView w, String url, boolean herTap) {
         if (w != live) return;
         WebRules.Verdict v = WebRules.judge(url, host.callState(), blocked, host.devBuild());
         switch (v) {
             case LOAD:
-                w.loadUrl(url);
+                adjustText(w,url);
+                if(youtube(url))w.loadUrl(url,java.util.Collections.singletonMap("Accept-Language","es-ES,es;q=0.9"));
+                else w.loadUrl(url);
                 return;
             case UPGRADE:
                 if (++upgrades > MAX_UPGRADES) {
@@ -413,6 +424,7 @@ final class WebShield {
                 refuseFrame(view, pageMarks, v, url, false);
                 return true;
             }
+            if(WebRules.isBlocked(WebRules.host(url),blocked))return true;
             if (!request.isRedirect()) {
                 upgrades = 0;
                 upgradedUrl = null;
@@ -471,6 +483,7 @@ final class WebShield {
                 go(view, url, false);
                 return;
             }
+            adjustText(view,url);
             host.onLoading(url);
         }
 

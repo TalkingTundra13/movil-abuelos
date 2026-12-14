@@ -743,7 +743,7 @@ final class FamilyStore {
                         ? "Aviso " + MedTimes.ofTimes(Collections.singletonList(removed.get(0).timeHm)) + " quitado"
                         : "Avisos quitados",
                 nameOf(elderId),
-                lastOne ? "Ojo: su móvil seguirá avisando hasta que añadas otra medicina." : null);
+                lastOne ? "El último aviso se quitará de su móvil cuando se sincronice." : null);
     }
 
     // ==========================================================================================

@@ -144,9 +144,13 @@ public final class MainActivity extends Activity implements FamilyStore.Listener
         out.putInt("tab", tab);
     }
 
+
+    private final Runnable listenVideo = () -> {CallBell.front=new java.lang.ref.WeakReference<>(this); CallBell.ensure(this);};
+
     @Override
     protected void onResume() {
         super.onResume();
+        handler.postDelayed(listenVideo, 1200L);
         resumed = true;
         store.setToastSink(this);
         handler.removeCallbacks(autoRefresh);
@@ -157,6 +161,8 @@ public final class MainActivity extends Activity implements FamilyStore.Listener
     @Override
     protected void onPause() {
         super.onPause();
+        handler.removeCallbacks(listenVideo);
+        CallBell.front.clear();
         resumed = false;
         handler.removeCallbacks(autoRefresh);
         RemoteSection.pauseSheets();
@@ -355,6 +361,7 @@ public final class MainActivity extends Activity implements FamilyStore.Listener
 
     @Override
     public void onStoreChanged() {
+        if (resumed) listenVideo.run();
         updateChrome();
         if (!store.selectedElderId().equals(builtForElderId)) {
             // Another grandparent: the page on screen belongs to the previous one, so it goes now,
@@ -459,6 +466,7 @@ public final class MainActivity extends Activity implements FamilyStore.Listener
         sp.rightMargin = Ui.dp(this, 8);
         top.addView(refreshSpinner, sp);
         cloudButton = Ui.row(this);
+        cloudButton.setMinimumHeight(Ui.dp(this,48));
         cloudButton.setPadding(Ui.dp(this, 10), Ui.dp(this, 6), Ui.dp(this, 12), Ui.dp(this, 6));
         cloudButton.setClickable(true);
         cloudButton.setFocusable(true);

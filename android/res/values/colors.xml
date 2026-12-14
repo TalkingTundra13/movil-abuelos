@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- UI v2 colour tokens (spec §4.1). Java never hardcodes a colour: every one is getColor(R.color.x). -->
 <resources>
-    <color name="page">#FAF8F5</color>
-    <color name="ink">#0F172A</color>
+    <color name="page">#F1F6FA</color>
+    <color name="ink">#112B44</color>
 
     <!-- Text and scrims over the photo on the lock wallpaper. -->
     <color name="on_photo">#FFFFFF</color>
@@ -13,17 +13,17 @@
 
     <!-- Key, state and surface tokens. -->
     <color name="surface">#FFFFFF</color>
-    <color name="night">#0B1220</color>
+    <color name="night">#10263E</color>
     <color name="ink_soft">#334155</color>
     <color name="on_night">#FFFFFF</color>
-    <color name="night_accent">#FDE68A</color>
+    <color name="night_accent">#FFDF87</color>
     <color name="night_ok">#BBF7D0</color>
     <color name="battery_low_on_night">#FCD34D</color>
-    <color name="action_go">#166534</color>
+    <color name="action_go">#006453</color>
     <color name="action_go_lip">#052E16</color>
-    <color name="action_open">#1E40AF</color>
-    <color name="action_open_lip">#172554</color>
-    <color name="action_stop">#991B1B</color>
+    <color name="action_open">#164D77</color>
+    <color name="action_open_lip">#0B2C4E</color>
+    <color name="action_stop">#A5233B</color>
     <color name="action_stop_lip">#450A0A</color>
     <color name="on_action">#FFFFFF</color>
     <color name="ring_go_on_night">#4ADE80</color>
@@ -32,11 +32,11 @@
     <color name="ring_on_night">#E2E8F0</color>
     <color name="rule_on_night">#334155</color>
     <color name="connecting_face">#334155</color>
-    <color name="selected_edge">#166534</color>
+    <color name="selected_edge">#006453</color>
     <color name="disabled_face">#F1F5F9</color>
     <color name="disabled_text">#475569</color>
     <color name="disabled_edge">#64748B</color>
-    <color name="attention_bg">#FDE68A</color>
+    <color name="attention_bg">#FFDF87</color>
     <color name="attention_ink">#451A03</color>
     <color name="attention_edge">#78350F</color>
     <color name="energy_bg">#FED7AA</color>
@@ -47,10 +47,10 @@
     <color name="info_ink">#1E3A8A</color>
     <color name="danger_soft_bg">#FEE2E2</color>
     <color name="danger_soft_ink">#7F1D1D</color>
-    <color name="avatar_1">#1E40AF</color>
-    <color name="avatar_2">#166534</color>
+    <color name="avatar_1">#164D77</color>
+    <color name="avatar_2">#006453</color>
     <color name="avatar_3">#9A3412</color>
     <color name="avatar_4">#6B21A8</color>
     <color name="avatar_5">#92400E</color>
-    <color name="scrim">#CC0B1220</color>
+    <color name="scrim">#CC10263E</color>
 </resources>

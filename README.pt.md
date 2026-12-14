@@ -9,6 +9,12 @@
   <img src="docs/banner.png" alt="AbueloOS: um telemóvel que os teus avós sabem mesmo usar. Android para eles, iPhone ou Android para a família. Grátis e open source." width="100%">
 </p>
 
+**[AbueloOS 3.4 · Instalar ou atualizar por USB](https://htsecurity.github.io/abueloos-instalador/)**
+
+Escolhe a opção de conservar os dados para instalar ou atualizar sem repor o telemóvel. Instala a app Familia no segundo telemóvel.
+
+[AbueloOS 3.4 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/AbueloOS-3.4.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [v3.4.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+
 <p align="center">
   <a href="https://github.com/htsecurity/movil-abuelos/stargazers"><img alt="Estrelas" src="https://img.shields.io/github/stars/htsecurity/movil-abuelos?style=flat&amp;label=estrelas&amp;logo=github"></a>
   <a href="https://github.com/htsecurity/movil-abuelos/releases/latest"><img alt="Última versão" src="docs/badges/version.svg"></a>
@@ -40,7 +46,7 @@ O AbueloOS Familia (iPhone ou Android) deixa filhos e netos ver como está e mud
 As palavras no telemóvel dele e nas duas apps da família estão em espanhol. Esta página é o guia em português. Fizemo-lo, dois irmãos, e é de graça (MIT).
 
 **Não sabes programar?** Pede a uma IA que o instale de graça: [vê o tutorial em vídeo (5:39)](https://youtu.be/6awlkdtrnnU)
-ou [segue o guia passo a passo](#instalar-o-abueloos-de-graça-pedindo-a-uma-ia). Novidades desta versão: [v0.2.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v0.2.0). Essa versão não traz um APK. O ensaio de que fala esta página foi feito num emulador.
+ou [segue o guia passo a passo](#instalar-o-abueloos-de-graça-pedindo-a-uma-ia).
 
 **Queres já preparado?** Se não te apetece montá-lo tu, inscreve-te na
 [lista de espera do telemóvel já preparado](https://htsecurity.github.io/movil-abuelos/#lista). O formulário ainda não está
@@ -93,7 +99,7 @@ e passa-o ao telemóvel pelo cabo. Tu preparas o telemóvel e dás autorização
 **Em vídeo:** [o tutorial completo, passo a passo (5:39)](https://youtu.be/6awlkdtrnnU) ou
 [a versão curta (59 s)](https://youtube.com/shorts/R6EomOn8PAM).
 
-> ⚠️ **Apaga-se tudo o que está no telemóvel.** Para instalar o AbueloOS, o telemóvel tem de estar reposto de fábrica
+> ⚠️ **Apaga-se tudo o que está no telemóvel.** Para a proteção completa deste guia, o telemóvel tem de estar reposto de fábrica
 > e sem conta Google. Antes, guarda as fotos, os contactos e o que quiseres conservar.
 
 > **O que testámos.** A 9 de dezembro de 2026, depois de vários ensaios, fizemos a prova de que fala esta página. Usámos

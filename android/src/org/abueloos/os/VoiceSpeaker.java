@@ -1,137 +1,296 @@
 package org.abueloos.os;
 
 import android.content.Context;
+import android.content.res.AssetFileDescriptor;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.MediaPlayer;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.util.Log;
-
+import java.io.IOException;
 import java.util.Locale;
+import java.util.Set;
 
-/**
- * Speaks Spanish aloud with the warmest Spanish voice installed on the phone (Android TextToSpeech).
- */
+/** One audible turn at a time. Recorded sentences and offline TTS share focus and cancellation. */
 public final class VoiceSpeaker {
     private static final String TAG = "AbueloVoice";
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static TextToSpeech tts;
-    private static boolean ttsReady = false;
-    /** Set by engineFailed; read right after the engine is constructed. */
-    private static boolean initFailed = false;
-    private static String pendingText = null;
-    /** pendingText goes on the alarm stream (a medicine reminder), not on «Radio y voz». */
-    private static boolean pendingOnAlarm = false;
+    private static boolean ready;
+    private static long engineVersion;
+    private static long version;
+    private static Turn current;
 
     private VoiceSpeaker() {}
 
     public static synchronized void speak(Context c, String text) {
-        speak(c, text, false);
+        begin(c, text, false, null);
     }
 
-    /**
-     * onAlarm: on the alarm stream, which always stays at the top, instead of the media stream
-     * that follows the family's «Radio y voz» level (docs/REMOTE_ORDERS.md, set_volume).
-     */
-    private static synchronized void speak(Context c, String text, boolean onAlarm) {
+    private static void speak(Context c, String text, boolean alarm) {
+        begin(c, text, alarm, null);
+    }
+
+    public static synchronized void speakThen(Context c, String text, Runnable onDone) {
+        begin(c, text, false, onDone);
+    }
+
+    public static synchronized void speakThenOnAlarm(Context c, String text, Runnable onDone) {
+        begin(c, text, true, onDone);
+    }
+
+    private static void begin(Context c, String text, boolean alarm, Runnable done) {
         if (text == null || text.trim().isEmpty()) return;
-        Context app = c.getApplicationContext();
-        if (tts == null) {
-            pendingText = humanizePhoneNumbersForSpeech(text);
-            pendingOnAlarm = onAlarm;
-            pendingDone = null;
-            AbueloCoreService.enforceSafeState(app, "tts_init");
-            initFailed = false;
-            TextToSpeech created = new TextToSpeech(app, status -> {
-                synchronized (VoiceSpeaker.class) {
-                    if (status != TextToSpeech.SUCCESS) {
-                        engineFailed(status);
-                        return;
-                    }
-                    if (tts != null) {
-                        Locale es = new Locale("es", "ES");
-                        tts.setLanguage(es);
-                        selectWarmestSpanishVoice(tts);
-                        tts.setSpeechRate(0.91f);
-                        tts.setPitch(0.98f);
-                        ttsReady = true;
-                        tts.setOnUtteranceProgressListener(new FocusReleaser(app));
-                        if (pendingText != null) {
-                            speakNow(app, pendingText, pendingDone, pendingOnAlarm);
-                            pendingText = null;
-                            pendingDone = null;
+        stop();
+        if (occupied()) return;
+        Turn turn = new Turn(c.getApplicationContext(), text, alarm, done);
+        current = turn;
+        String path = VoiceBank.find(turn.app.getAssets(), text);
+        if (path != null) {
+            turn.play(player -> {
+                try (AssetFileDescriptor fd = turn.app.getAssets().openFd(path)) {
+                    player.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+                }
+            });
+        } else {
+            turn.synthesize();
+        }
+    }
+
+    private static boolean occupied() {
+        CallBell bell = CallBell.instance;
+        return MicBusy.now() || CallBell.active || (bell != null && !bell.ring.isEmpty());
+    }
+
+    /** Invalidate even completion callbacks posted before the user tapped stop. */
+    public static synchronized void stop() {
+        version++;
+        if (current != null) current.end(false);
+    }
+
+    public static synchronized boolean isSpeaking() {
+        return current != null;
+    }
+
+    private interface Source { void open(MediaPlayer player) throws IOException; }
+
+    /** All state transitions hold the VoiceSpeaker monitor, including callbacks from binder. */
+    private static final class Turn {
+        final Context app;
+        final String text;
+        final boolean alarm;
+        final Runnable done;
+        final long token = version;
+        final String id = "turn_" + token;
+        final AudioAttributes attributes;
+        MediaPlayer player;
+        AudioFocusRequest focus;
+        boolean speaking;
+        final Runnable timeout = () -> {
+            synchronized (VoiceSpeaker.class) {
+                if (current != this) return;
+                if (player != null) fallback(player);
+                else {
+                    if (!ready) discardEngine();
+                    end(false);
+                }
+            }
+        };
+
+        Turn(Context app, String text, boolean alarm, Runnable done) {
+            this.app = app;
+            this.text = text;
+            this.alarm = alarm;
+            this.done = done;
+            attributes = new AudioAttributes.Builder()
+                    .setUsage(alarm ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+        }
+
+        boolean takeFocus() {
+            if (occupied()) return false;
+            if (focus != null) return true;
+            AudioManager audio = app.getSystemService(AudioManager.class);
+            if (audio == null) return false;
+            AudioFocusRequest request = new AudioFocusRequest.Builder(
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(attributes)
+                    .setWillPauseWhenDucked(true)
+                    .setOnAudioFocusChangeListener(change -> {
+                        synchronized (VoiceSpeaker.class) {
+                            if (change < 0 && current == this) end(false);
                         }
+                    }, MAIN).build();
+            if (audio.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return false;
+            focus = request;
+            return true;
+        }
+
+        void play(Source source) {
+            try {
+                player = new MediaPlayer();
+                player.setAudioAttributes(attributes);
+                source.open(player);
+                player.setOnPreparedListener(mp -> {
+                    synchronized (VoiceSpeaker.class) {
+                        if (current != this || player != mp) return;
+                        MAIN.removeCallbacks(timeout);
+                        try {
+                            if (!takeFocus()) { end(false); return; }
+                            MAIN.postDelayed(timeout, Math.max(10000L, mp.getDuration() + 4000L));
+                            mp.start();
+                        } catch (RuntimeException failed) { fallback(mp); }
+                    }
+                });
+                player.setOnCompletionListener(mp -> {
+                    synchronized (VoiceSpeaker.class) {
+                        if (current == this && player == mp) end(true);
+                    }
+                });
+                player.setOnErrorListener((mp, what, extra) -> {
+                    synchronized (VoiceSpeaker.class) { fallback(mp); }
+                    return true;
+                });
+                MAIN.postDelayed(timeout, 3000L);
+                player.prepareAsync();
+            } catch (IOException | RuntimeException failed) { fallback(player); }
+        }
+
+        void fallback(MediaPlayer mp) {
+            if (current != this || player != mp) return;
+            MAIN.removeCallbacks(timeout);
+            releasePlayer();
+            synthesize();
+        }
+
+        void releasePlayer() {
+            MediaPlayer old = player;
+            player = null;
+            if (old != null) try { old.release(); } catch (RuntimeException ignored) {}
+        }
+
+        void synthesize() {
+            try {
+                if (ready) { speakNow(); return; }
+                MAIN.postDelayed(timeout, 8000L);
+                if (tts == null) {
+                    long expected = ++engineVersion;
+                    // Defer even synchronous failure until the constructor has returned.
+                    tts = new TextToSpeech(app, status -> MAIN.post(() -> initialized(expected, status)));
+                }
+            } catch (RuntimeException failed) { discardEngine(); end(false); }
+        }
+
+        void speakNow() {
+            MAIN.removeCallbacks(timeout);
+            try {
+                if (!offlineSpanish(tts.getVoice()) && !selectOfflineVoice(tts)) {
+                    discardEngine();
+                    end(false);
+                    return;
+                }
+                if (!takeFocus()) { end(false); return; }
+                tts.setAudioAttributes(attributes);
+                Bundle params = new Bundle();
+                if (alarm) params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM);
+                speaking = true;
+                MAIN.postDelayed(timeout, Math.max(15000L, 5000L + 250L * text.length()));
+                if (tts.speak(humanizePhoneNumbersForSpeech(text), TextToSpeech.QUEUE_FLUSH, params, id)
+                        != TextToSpeech.SUCCESS) end(false);
+            } catch (RuntimeException failed) { discardEngine(); end(false); }
+        }
+
+        void end(boolean complete) {
+            if (current != this) return;
+            current = null;
+            MAIN.removeCallbacks(timeout);
+            releasePlayer();
+            if (!complete && speaking && tts != null) {
+                try { tts.stop(); } catch (RuntimeException ignored) {}
+            }
+            if (focus != null) AudioFocus.abandon(app, focus);
+            if (complete && done != null) MAIN.post(() -> {
+                synchronized (VoiceSpeaker.class) {
+                    if (version != token || occupied()) return;
+                }
+                done.run();
+            });
+        }
+    }
+
+    private static synchronized void initialized(long expected, int status) {
+        if (expected != engineVersion) return;
+        try {
+            if (status == TextToSpeech.SUCCESS && selectOfflineVoice(tts)) {
+                tts.setSpeechRate(0.91f);
+                tts.setPitch(0.98f);
+                ready = tts.setOnUtteranceProgressListener(new Progress()) == TextToSpeech.SUCCESS;
+            }
+        } catch (RuntimeException ignored) { ready = false; }
+        if (!ready) {
+            Log.w(TAG, "Offline Spanish speech unavailable");
+            discardEngine();
+        }
+        if (current != null && current.player == null) {
+            if (ready) current.speakNow();
+            else current.end(false);
+        }
+    }
+
+    private static void discardEngine() {
+        ++engineVersion;
+        ready = false;
+        if (tts != null) try { tts.shutdown(); } catch (RuntimeException ignored) {}
+        tts = null;
+    }
+
+    static boolean offlineSpanish(Voice voice) {
+        if (voice == null || voice.getLocale() == null ||
+                !"es".equalsIgnoreCase(voice.getLocale().getLanguage()) ||
+                voice.isNetworkConnectionRequired()) return false;
+        Set<String> features = voice.getFeatures();
+        return features == null || !features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);
+    }
+
+    static boolean selectOfflineVoice(TextToSpeech tts) {
+        Set<Voice> voices = tts.getVoices();
+        if (voices == null) return offlineSpanish(tts.getVoice());
+        java.util.List<Voice> candidates = new java.util.ArrayList<>();
+        for (Voice voice : voices) if (offlineSpanish(voice)) candidates.add(voice);
+        candidates.sort(java.util.Comparator.comparingInt(VoiceSpeaker::score).reversed()
+                .thenComparing(Voice::getName));
+        for (Voice voice : candidates) {
+            if (tts.setVoice(voice) == TextToSpeech.SUCCESS && offlineSpanish(tts.getVoice())) return true;
+        }
+        return offlineSpanish(tts.getVoice());
+    }
+
+    private static int score(Voice voice) {
+        return ("ES".equalsIgnoreCase(voice.getLocale().getCountry()) ? 1000 : 0)
+                + voice.getQuality() + (voice.getName().toLowerCase(Locale.ROOT).contains("neural") ? 50 : 0);
+    }
+
+    private static final class Progress extends UtteranceProgressListener {
+        @Override public void onStart(String id) {}
+        @Override public void onDone(String id) { finished(id, true); }
+        @Override @Deprecated public void onError(String id) { finished(id, false); }
+        @Override public void onError(String id, int code) { finished(id, false); }
+        @Override public void onStop(String id, boolean cut) { finished(id, false); }
+        private void finished(String id, boolean complete) {
+            MAIN.post(() -> {
+                synchronized (VoiceSpeaker.class) {
+                    if (current != null && current.id.equals(id)) {
+                        current.speaking = false;
+                        current.end(complete);
                     }
                 }
             });
-            // With no engine at all the failure arrives inside the constructor, before the assignment.
-            if (initFailed) {
-                created.shutdown();
-            } else {
-                tts = created;
-            }
-        } else if (ttsReady) {
-            AbueloCoreService.enforceSafeState(app, "tts_speak");
-            speakNow(app, humanizePhoneNumbersForSpeech(text), null, onAlarm);
-        } else {
-            pendingText = humanizePhoneNumbersForSpeech(text);
-            pendingOnAlarm = onAlarm;
-            pendingDone = null;
-        }
-    }
-
-    /** Cuts the voice now, including a sentence still waiting for the engine to start. */
-    public static synchronized void stop() {
-        if (tts != null && ttsReady) {
-            tts.stop();
-        }
-        pendingText = null;
-        pendingDone = null;
-    }
-
-    private static void selectWarmestSpanishVoice(TextToSpeech engine) {
-        try {
-            if (engine.getVoices() == null) return;
-            Voice best = null;
-            int bestScore = -1;
-            for (Voice v : engine.getVoices()) {
-                Locale loc = v.getLocale();
-                if (loc != null && "es".equalsIgnoreCase(loc.getLanguage())) {
-                    int score = v.getQuality();
-                    if ("ES".equalsIgnoreCase(loc.getCountry())) score += 200;
-                    if (v.getName().toLowerCase().contains("network")
-                            || v.getName().toLowerCase().contains("wavenet")
-                            || v.getName().toLowerCase().contains("neural")) {
-                        score += 150;
-                    }
-                    if (score > bestScore) {
-                        bestScore = score;
-                        best = v;
-                    }
-                }
-            }
-            if (best != null) {
-                engine.setVoice(best);
-            }
-        } catch (RuntimeException ignored) {}
-    }
-
-    /**
-     * The engine did not start: forget the waiting sentence and the engine, so isSpeaking() is
-     * false again and the next speak() tries a fresh engine.
-     */
-    private static void engineFailed(int status) {
-        Log.w(TAG, "text-to-speech engine failed to start: " + status);
-        initFailed = true;
-        pendingText = null;
-        pendingDone = null;
-        ttsReady = false;
-        if (tts != null) {
-            try {
-                tts.shutdown();
-            } catch (RuntimeException e) {
-                Log.w(TAG, "engine shutdown failed", e);
-            }
-            tts = null;
         }
     }
 
@@ -176,39 +335,10 @@ public final class VoiceSpeaker {
     /** How long an ambient sentence held during a call may wait; older ones are dropped. */
     public static final long AMBIENT_MAX_WAIT_MS = 120_000L;
     private static final long AMBIENT_POLL_MS = 1_000L;
-    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
-    private static final java.util.Map<String, Runnable> DONE_CALLBACKS = new java.util.HashMap<>();
-    private static Runnable pendingDone = null;
-    private static String lastUtteranceId = null;
-    private static int utteranceSeq = 0;
     private static String ambientText = null;
     private static long ambientQueuedAt = 0L;
     private static Context ambientContext = null;
     private static boolean ambientOnAlarm = false;
-
-    /** Every utterance takes transient focus first, so music ducks instead of talking over her. */
-    private static void speakNow(Context app, String spoken, Runnable onDone, boolean onAlarm) {
-        utteranceSeq++;
-        String id = "abuelo_utt_" + utteranceSeq;
-        lastUtteranceId = id;
-        if (onDone != null) DONE_CALLBACKS.put(id, onDone);
-        AudioFocus.speech(app);
-        if (tts.speak(spoken, TextToSpeech.QUEUE_FLUSH, streamParams(onAlarm), id) != TextToSpeech.SUCCESS) {
-            // Nothing will be spoken, so no progress callback will ever give the focus back.
-            Log.w(TAG, "text-to-speech refused the sentence");
-            DONE_CALLBACKS.remove(id);
-            lastUtteranceId = null;
-            AudioFocus.releaseSpeech(app);
-        }
-    }
-
-    /** null = the engine's default stream (media); else the alarm stream for this sentence only. */
-    private static Bundle streamParams(boolean onAlarm) {
-        if (!onAlarm) return null;
-        Bundle params = new Bundle();
-        params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM);
-        return params;
-    }
 
     /**
      * Speech nobody asked for with a tap (reminders, notice read-aloud, radio and assistant replies).
@@ -227,7 +357,7 @@ public final class VoiceSpeaker {
     private static synchronized void speakAmbient(Context c, String text, boolean onAlarm) {
         if (text == null || text.trim().isEmpty()) return;
         Context app = c.getApplicationContext();
-        if (!StatusCenter.isInCall(app) && !InCallActivity.endCardBusy()) {
+        if (!occupied() && !StatusCenter.isInCall(app) && !InCallActivity.endCardBusy()) {
             speak(app, text, onAlarm);
             return;
         }
@@ -246,7 +376,7 @@ public final class VoiceSpeaker {
 
     private static synchronized void checkAmbient() {
         if (ambientText == null || ambientContext == null) return;
-        if (StatusCenter.callScreenBusy(ambientContext)) { // the call, its end card or its sentence
+        if (occupied() || StatusCenter.callScreenBusy(ambientContext)) { // the call, its end card or its sentence
             MAIN.postDelayed(VoiceSpeaker::checkAmbient, AMBIENT_POLL_MS);
             return;
         }
@@ -257,82 +387,5 @@ public final class VoiceSpeaker {
         ambientText = null;
         ambientContext = null;
         if (fresh) speak(app, text, onAlarm);
-    }
-
-    /**
-     * Speaks like speak(), then runs onDone on the main thread when this sentence finishes.
-     * onDone never runs if the sentence is cut short by stop() or by a newer sentence.
-     */
-    public static synchronized void speakThen(Context c, String text, Runnable onDone) {
-        speak(c, text);
-        if (onDone == null || text == null || text.trim().isEmpty()) return;
-        if (pendingText != null) {
-            pendingDone = onDone;
-        } else if (lastUtteranceId != null) {
-            DONE_CALLBACKS.put(lastUtteranceId, onDone);
-        }
-    }
-
-    /**
-     * speakThen on the alarm stream, which stays at the top: her agenda's notices (docs/AGENDA.md),
-     * which, like the medicine reminders, must be heard whatever the «Radio y voz» level is.
-     */
-    public static synchronized void speakThenOnAlarm(Context c, String text, Runnable onDone) {
-        speak(c, text, true);
-        if (onDone == null || text == null || text.trim().isEmpty()) return;
-        if (pendingText != null) {
-            pendingDone = onDone;
-        } else if (lastUtteranceId != null) {
-            DONE_CALLBACKS.put(lastUtteranceId, onDone);
-        }
-    }
-
-    /** True while the text-to-speech voice is talking (or about to, once the engine is ready). */
-    public static synchronized boolean isSpeaking() {
-        if (pendingText != null) return true;
-        return tts != null && ttsReady && tts.isSpeaking();
-    }
-
-    private static final class FocusReleaser extends android.speech.tts.UtteranceProgressListener {
-        private final Context app;
-
-        FocusReleaser(Context app) {
-            this.app = app;
-        }
-
-        @Override
-        public void onStart(String utteranceId) {}
-
-        @Override
-        public void onDone(String utteranceId) {
-            finished(utteranceId, true);
-        }
-
-        @Override
-        @Deprecated
-        public void onError(String utteranceId) {
-            finished(utteranceId, false);
-        }
-
-        @Override
-        public void onError(String utteranceId, int errorCode) {
-            finished(utteranceId, false);
-        }
-
-        @Override
-        public void onStop(String utteranceId, boolean interrupted) {
-            finished(utteranceId, false);
-        }
-
-        private void finished(String utteranceId, boolean completed) {
-            Runnable done;
-            synchronized (VoiceSpeaker.class) {
-                done = DONE_CALLBACKS.remove(utteranceId);
-                if (utteranceId != null && utteranceId.equals(lastUtteranceId)) {
-                    AudioFocus.releaseSpeech(app);
-                }
-            }
-            if (completed && done != null) MAIN.post(done);
-        }
     }
 }

@@ -132,7 +132,7 @@ public final class AbueloInCallService extends InCallService {
             if (activeCall != call || call.getState() != Call.STATE_RINGING) return;
             if (!AbueloStore.isTemporaryQuietActive(this)) {
                 announcing = call;
-                VoiceSpeaker.speak(this, spoken);
+                VoiceSpeaker.speak(this, StatusCenter.privateLock(this)?"Tienes una llamada.":spoken);
             }
             if (round + 1 < ANNOUNCE_TIMES) announceCaller(call, spoken, round + 1);
         }, call, round == 0 ? ANNOUNCE_FIRST_MS : ANNOUNCE_REPEAT_MS);
@@ -211,12 +211,12 @@ public final class AbueloInCallService extends InCallService {
             // Quiet mode (church, doctor, 1 h silence) never auto-answers: the speaker and the
             // microphone are not opened without the notice, so the call only vibrates and she
             // answers with the green button. Checked again at answer time: quiet can start meanwhile.
-            if (contact != null && contact.autoAnswer && !AbueloStore.isTemporaryQuietActive(this)) {
+            if (contact != null && contact.autoAnswer && !StatusCenter.privateLock(this) && !AbueloStore.isTemporaryQuietActive(this)) {
                 announcing = call; // cut if the caller hangs up during the notice
                 VoiceSpeaker.speak(this, "Llamada de " + contact.name + ". Conectando en manos libres.");
                 handler.postDelayed(() -> {
                     if (activeCall == call && call.getState() == Call.STATE_RINGING
-                            && !AbueloStore.isTemporaryQuietActive(this)) {
+                            && !StatusCenter.privateLock(this) && !AbueloStore.isTemporaryQuietActive(this)) {
                         answerCurrentCall();
                         setSpeakerphone(true);
                     }

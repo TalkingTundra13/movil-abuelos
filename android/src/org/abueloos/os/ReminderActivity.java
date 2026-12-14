@@ -95,10 +95,10 @@ public final class ReminderActivity extends Activity {
         super.onCreate(savedInstanceState);
         alive++;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true);
-            setTurnScreenOn(true);
             KeyguardManager km = getSystemService(KeyguardManager.class);
-            if (km != null) km.requestDismissKeyguard(this, null);
+            setShowWhenLocked(km!=null && !km.isKeyguardSecure());
+            setTurnScreenOn(true);
+            if (km != null&&!km.isDeviceSecure()) km.requestDismissKeyguard(this, null);
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         Ui.onBack(this, this::onLater);
@@ -483,6 +483,11 @@ public final class ReminderActivity extends Activity {
         stopChime();
         if (item == null || done) return;
         if (StatusCenter.isInCall(this)) return;
+        if(StatusCenter.privateLock(this)){
+            releaseFocus();
+            VoiceSpeaker.speakAmbientOnAlarm(this,"Tienes un aviso. Desbloquea el teléfono para verlo.");
+            return;
+        }
         if (playFamilyRecording(item)) return;
         releaseFocus(); // the voice takes its own
         VoiceSpeaker.speakAmbientOnAlarm(this, spokenText(item)); // alarm stream: always at the top

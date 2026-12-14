@@ -138,6 +138,26 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
         applyPoliciesIfOwner(context);
     }
 
+    // Android keeps control of every secure keyguard, including credentials added later.
+    static boolean canWakeDirectly(Context c) {
+        android.app.KeyguardManager lock=c.getSystemService(android.app.KeyguardManager.class);
+        return isDeviceOwner(c) && lock!=null && !lock.isDeviceSecure() && !lock.isKeyguardSecure();
+    }
+
+    static synchronized boolean applyWake(Context c, boolean change, boolean direct) {
+        if(!canWakeDirectly(c))return false;
+        android.app.KeyguardManager lock=c.getSystemService(android.app.KeyguardManager.class);
+        if(change && (lock.isKeyguardLocked() || !AbueloStore.hasFamilyPin(c)))return false;
+        DevicePolicyManager dpm=c.getSystemService(DevicePolicyManager.class);
+        boolean previous=AbueloStore.directWake(c);
+        try {
+            if(!dpm.setKeyguardDisabled(component(c),change?direct:previous))return false;
+            if(!change || AbueloStore.saveDirectWake(c,direct))return true;
+            if(canWakeDirectly(c))dpm.setKeyguardDisabled(component(c),previous);
+        }catch(RuntimeException ignored){}
+        return false;
+    }
+
     /** Applies all Device Owner protections silently if we own the device; no-op otherwise. */
     public static void applyPoliciesIfOwner(Context c) {
         DevicePolicyManager dpm = (DevicePolicyManager) c.getSystemService(Context.DEVICE_POLICY_SERVICE);
@@ -150,11 +170,9 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
             // 1. Re-enable Android Backup Service (disabled by default in Device Owner) so WhatsApp Drive works
             dpm.setBackupServiceEnabled(admin, true);
 
-            // 2. Ensure master audio is NEVER muted & kill the swipe Lock Screen ("Efecto Móvil de Tapa")
+            // 2. Apply the saved preference only to the non-secure swipe screen.
             dpm.setMasterVolumeMuted(admin, false);
-            try {
-                dpm.setKeyguardDisabled(admin, true);
-            } catch (RuntimeException ignored) {}
+            applyWake(c,false,false);
 
             // 3. Auto-grant all runtime permissions so the elder NEVER sees a permission popup
             for (String perm : AUTO_PERMISSIONS) {
@@ -257,12 +275,19 @@ public final class AbueloDeviceAdminReceiver extends DeviceAdminReceiver {
             } else {
                 String[] kiosk = LOCK_TASK_PACKAGES;
                 kiosk = RemoteApps.kioskPackages(c, kiosk);
-                dpm.setLockTaskPackages(admin, kiosk);
+                // Home and the service can resume together on a cold boot. Avoid repeating
+                // expensive device-policy writes when Android already has this exact set.
+                boolean update = true;
+                try {
+                    update = !new java.util.HashSet<>(java.util.Arrays.asList(dpm.getLockTaskPackages(admin)))
+                            .equals(new java.util.HashSet<>(java.util.Arrays.asList(kiosk)));
+                } catch (RuntimeException ignored) { /* older OEM: still apply the policy */ }
+                if (update) dpm.setLockTaskPackages(admin, kiosk);
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    // Keep ONLY Home ('O') and Power menu; omit OVERVIEW ('|||'), NOTIFICATIONS & KEYGUARD!
                     dpm.setLockTaskFeatures(admin,
                             DevicePolicyManager.LOCK_TASK_FEATURE_HOME
-                                    | DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS);
+                                    | DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS
+                                    | DevicePolicyManager.LOCK_TASK_FEATURE_KEYGUARD);
                 }
                 try {
                     dpm.setStatusBarDisabled(admin, true);

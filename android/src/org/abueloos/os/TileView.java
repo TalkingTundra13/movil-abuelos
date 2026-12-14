@@ -45,10 +45,16 @@ final class TileView extends LinearLayout {
         setOrientation(VERTICAL);
         int pad = Ui.dp(c, INNER_PAD_DP);
         setPadding(pad, pad, pad, pad + Ui.dp(c, Ui.LIP_DP));
+        boolean simple = AbueloStore.isTileEnabled(c, "plain_labels", false);
         String label = tile.label(c);
+        if (simple && tile.label == null && !label.isEmpty() && !tile.stop) {
+            if ("youtube".equals(tile.key)) label = "YouTube";
+            else if ("whatsapp".equals(tile.key)) label = "WhatsApp";
+            else label = label.substring(0,1) + label.substring(1).toLowerCase(new java.util.Locale("es"));
+        }
 
         FrameLayout artBox = new FrameLayout(c);
-        artBox.addView(art(c, tile), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
+        artBox.addView(art(c, tile, simple), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
         if (chip != null && chip.length() > 0) {
             artBox.addView(chip(c, chip), new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
@@ -71,12 +77,34 @@ final class TileView extends LinearLayout {
     }
 
     /** The art always sits on white (the nb_* files are opaque). Apps show their own launcher icon. */
-    private static View art(Context c, Tile tile) {
+    private static int symbol(String key) {
+        switch(key) {
+            case "phone": return R.drawable.ic_call;
+            case "camera": return R.drawable.ic_photo_camera;
+            case "ask": return R.drawable.ic_mic;
+            case "lupa": return R.drawable.ic_search;
+            case "radio": return R.drawable.simple_radio;
+            case "photos": return R.drawable.simple_photo;
+            case "bank": return R.drawable.simple_bank;
+            case "internet": return R.drawable.simple_globe;
+            case "more": return R.drawable.simple_grid;
+            default: return 0;
+        }
+    }
+
+    private static View art(Context c, Tile tile, boolean simple) {
         ImageView img = new ImageView(c);
         img.setScaleType(ImageView.ScaleType.FIT_CENTER);
         img.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         int padDp = ART_PAD_DP;
-        if (tile.iconRes != 0) {
+        int symbol = simple ? symbol(tile.key) : 0;
+        if (symbol != 0) {
+            android.graphics.drawable.Drawable icon = c.getDrawable(symbol).mutate();
+            icon.setTint(c.getColor(R.color.ink));
+            img.setImageDrawable(icon);
+            img.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            padDp = 12;
+        } else if (tile.iconRes != 0) {
             img.setImageResource(tile.iconRes);
         } else {
             Drawable installed = installedIcon(c, tile);

@@ -585,6 +585,7 @@ public class FamilyActivity extends Activity {
 
         addStatus(col);
         addSecretNumber(col);
+        if(AbueloDeviceAdminReceiver.isDeviceOwner(this))addWakeOption(col);
         addProfiles(col);
         addFunctions(col);
         RemoteFamilyPanel.add(this, col, this::renderPanel);
@@ -610,6 +611,34 @@ public class FamilyActivity extends Activity {
             col.addView(card(getString(R.string.family_tiny_warning), R.color.attention_bg, R.color.attention_ink),
                     panelParams(PANEL_GAP_DP));
         }
+    }
+
+    private void addWakeOption(LinearLayout col) {
+        if(!AbueloDeviceAdminReceiver.canWakeDirectly(this)){
+            col.addView(FamilyPanelViews.paragraph(this,"Inicio directo no disponible. Android protege el móvil con su bloqueo. Al abrir la tapa, desbloquéalo como siempre."));
+            return;
+        }
+        if(!AbueloStore.hasFamilyPin(this)){
+            col.addView(FamilyPanelViews.paragraph(this,"Para cambiar Inicio directo, configura primero el número secreto de Familia."));
+            return;
+        }
+        boolean on=AbueloStore.directWake(this);
+        addButton(col,on?"Inicio directo · activado":"Inicio directo · desactivado",()->{
+            if(!panelOpen())return;
+            LinearLayout body=HelpDesk.layout(this,on?"¿Usar la pantalla de Android?":"¿Activar Inicio directo?");
+            android.app.AlertDialog dialog=HelpDesk.dialog(this,body);
+            body.addView(Lines.text(this,on?
+                "Al despertar, Android podrá pedir deslizar. Esto no crea una contraseña.":
+                "Al despertar se verá AbueloOS sin deslizar. Cualquiera que abra el móvil podrá usarlo. La tapa debe encender la pantalla. Puedes volver aquí para desactivarlo.",18,0xff10263e));
+            body.addView(Lines.button(this,"Cancelar",0xff184b73,dialog::dismiss));
+            body.addView(Lines.button(this,on?"Usar pantalla de Android":"Activar Inicio directo",0xff006557,()->{
+                if(!panelOpen()||!dialog.isShowing())return;
+                dialog.dismiss();
+                if(!AbueloDeviceAdminReceiver.applyWake(this,true,!on))toast("Android no permitió el cambio.");
+                renderPanel();
+            }));
+            showTracked(dialog);
+        });
     }
 
     private void addSecretNumber(LinearLayout col) {
@@ -718,6 +747,9 @@ public class FamilyActivity extends Activity {
             startActivityForResult(req, DIALER_ROLE_REQUEST);
         });
 
+        boolean simple = AbueloStore.isTileEnabled(this, "plain_labels", false);
+        addToggle(col, R.string.family_plain_labels, simple,
+                () -> AbueloStore.setTileEnabled(this, "plain_labels", !simple));
         boolean bankOn = AbueloStore.isTileEnabled(this, "bank", false);
         addToggle(col, R.string.family_toggle_bank, bankOn, () -> AbueloStore.setTileEnabled(this, "bank", !bankOn));
         boolean radioOn = AbueloStore.isTileEnabled(this, "radio", true);
@@ -731,6 +763,21 @@ public class FamilyActivity extends Activity {
                     getString(R.string.family_internet_no_room)));
         }
         addBrowserRole(col);
+        addButton(col, "Comprobar voz sin Internet", () -> VoiceCheck.show(this));
+        java.util.List<Tile> visible = Tile.homeTiles(this);
+        for (Tile app : Tile.OPTIONAL_APPS) {
+            if ((app.launchIntent(this) == null && !"youtube".equals(app.key))
+                    || RemoteStore.hiddenPackages(this).contains(app.externalPackages[0])
+                    || RemoteStore.buttonPackages(this).contains(app.externalPackages[0])) continue;
+            boolean enabled = AbueloStore.isTileEnabled(this, app.key, true);
+            int title = app.labelRes == R.string.tile_youtube ? R.string.family_toggle_youtube : R.string.family_toggle_maps;
+            TextView toggle = addToggle(col, title, enabled,
+                    () -> AbueloStore.setTileEnabled(this, app.key, !enabled));
+            if (enabled && visible.stream().noneMatch(tile -> tile.key.equals(app.key))) {
+                toggle.setText(getString(R.string.family_toggle_state, getString(title),
+                        getString(R.string.family_internet_no_room)));
+            }
+        }
         boolean quietOn = AbueloStore.isTemporaryQuietActive(this);
         addToggle(col, R.string.family_toggle_quiet, quietOn, () -> {
             AbueloStore.setTemporaryQuietMinutes(this, quietOn ? 0 : 60);

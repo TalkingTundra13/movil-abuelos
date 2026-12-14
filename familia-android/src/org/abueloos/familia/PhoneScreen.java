@@ -68,13 +68,16 @@ final class PhoneScreen {
             return Ui.scroll(a, page);
         }
 
+        page.addView(Ui.primaryButton(a, "Videollamadas y ayuda", Ui.CALL_GREEN, v -> Lines.open(a)));
+        for(Lines.Line line:Lines.all(a))if(line.owner.equals(elderId))page.addView(Lines.face(a,line));
+        page.addView(RemoteSection.buildAppsCard(a));
         // 1. Home preview ------------------------------------------------------------------
         FrameLayout previewHolder = new FrameLayout(a);
         LinearLayout.LayoutParams plp = Ui.matchWrap();
         plp.topMargin = Ui.dp(a, 4);
         page.addView(previewHolder, plp);
         renderPreview(a, elderId, previewHolder);
-        TextView previewFooter = Ui.footer(a, "Vista previa de su pantalla de inicio. Cambia los botones de abajo y mira cómo queda.");
+        TextView previewFooter = Ui.footer(a, "Vista orientativa de los botones. Para ver las aplicaciones que comunicó el móvil, abre Apps de su móvil.");
         previewFooter.setGravity(Gravity.CENTER_HORIZONTAL);
         LinearLayout.LayoutParams pflp = Ui.matchWrap();
         pflp.bottomMargin = Ui.dp(a, 20);
@@ -130,7 +133,6 @@ final class PhoneScreen {
                 + " recuerda que pida esta palabra. Quien no la sepa, no es de la familia.");
 
         // Apps and volume of the phone --------------------------------------------------------
-        page.addView(RemoteSection.buildAppsCard(a));
         page.addView(RemoteVolumeCard.build(a));
 
         // 5. Sync status ---------------------------------------------------------------------

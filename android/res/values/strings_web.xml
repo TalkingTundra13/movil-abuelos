@@ -70,8 +70,8 @@
     <string name="web_app_s2">del móvil. No lo abro.</string>
 
     <!-- Family panel -->
-    <string name="family_toggle_internet">Botón INTERNET en inicio</string>
-    <string name="family_internet_no_room">sí (no cabe)</string>
+    <string name="family_toggle_internet">INTERNET en Más cosas</string>
+    <string name="family_internet_no_room">sin espacio. Oculta otro botón</string>
     <string name="family_browser_role">Abrir los enlaces en su navegador sencillo</string>
     <string name="family_browser_role_done">Los enlaces ya se abren en su navegador sencillo</string>
     <string name="family_browser_role_old">En este Android se elige en Ajustes, Aplicaciones predeterminadas, Navegador</string>

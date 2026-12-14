@@ -4,6 +4,7 @@ import AVFoundation
 
 struct RemindersTab: View {
     @EnvironmentObject var store: FamilyStore
+    @State private var pendingDelete: ElderReminder?
     @State private var editing: ElderReminder?
 
     var body: some View {
@@ -50,7 +51,7 @@ struct RemindersTab: View {
                     ContentUnavailableView {
                         Label("Sin avisos", systemImage: "pills")
                     } description: {
-                        Text("Su móvil le avisará a pantalla completa y en voz alta a la hora de cada medicina.")
+                        Text("Añade una foto de la pastilla o de la caja y elige una o varias horas. Cada toma tendrá su aviso.")
                     }
                 }
                 ForEach(list) { r in
@@ -63,12 +64,12 @@ struct RemindersTab: View {
                     .buttonStyle(.plain)
                 }
                 .onDelete { offsets in
-                    store.deleteReminders(offsets.map { list[$0].id })
+                    if let i = offsets.first { pendingDelete = list[i] }
                 }
             } header: {
                 if !list.isEmpty { Text("Avisos de \(elder.name)") }
             } footer: {
-                if !list.isEmpty { Text("Toca un aviso para cambiarlo. Desliza a la izquierda para quitarlo.") }
+                if !list.isEmpty { Text("Toca una toma para cambiar su foto, añadir otra hora o quitar solo ese aviso.") }
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -77,6 +78,12 @@ struct RemindersTab: View {
                                         isFastingAlert: false, hasVoiceNote: false, hasBoxPhoto: false)
             }
         }
+        .confirmationDialog("¿Quitar solo el aviso de las \(pendingDelete?.timeHm ?? "")?",
+                            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+                            titleVisibility: .visible, presenting: pendingDelete) { item in
+            Button("Quitar aviso", role: .destructive) { store.deleteReminders([item.id]) }
+            Button("Cancelar", role: .cancel) {}
+        }
         .sheet(item: $editing) { r in
             ReminderEditor(reminder: r, isNew: !store.reminders.contains(where: { $0.id == r.id }))
         }
@@ -84,6 +91,11 @@ struct RemindersTab: View {
 }
 
 struct ReminderRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var adaptive: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+    }
+
     let reminder: ElderReminder
     let live: Bool
     /// "También a las 14:00 y 21:00" when the same medicine rings at other times, or "".
@@ -93,10 +105,10 @@ struct ReminderRow: View {
     @StateObject private var player = VoicePlayer()
 
     var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        adaptive {
             Text(reminder.timeHm)
                 .font(.title3.weight(.bold).monospacedDigit())
-                .frame(width: 62, alignment: .leading)
+                .fixedSize(horizontal: true, vertical: false)
 
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -105,7 +117,7 @@ struct ReminderRow: View {
                         Text(also).font(.footnote).foregroundStyle(.secondary)
                     }
                 }
-                HStack(spacing: 6) {
+                adaptive {
                     if reminder.isFastingAlert {
                         Pill(text: "En ayunas", systemImage: "fork.knife", tint: .orange)
                     }
@@ -116,6 +128,7 @@ struct ReminderRow: View {
                             Pill(text: player.isPlaying ? "Parar" : "Tu voz",
                                  systemImage: player.isPlaying ? "stop.fill" : "play.fill",
                                  tint: Brand.photosBlue)
+                                .frame(minHeight: 44)
                         }
                         .buttonStyle(.plain)
                     }
@@ -128,8 +141,8 @@ struct ReminderRow: View {
             if let boxImage {
                 Image(uiImage: boxImage)
                     .resizable()
-                    .scaledToFill()
-                    .frame(width: 48, height: 48)
+                    .scaledToFit()
+                    .frame(width: 64, height: 64)
                     .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .accessibilityLabel("Foto de la caja")
             }
@@ -156,7 +169,7 @@ struct ReminderEditor: View {
     @State private var title: String
     @State private var fasting: Bool
     @State private var confirmDelete = false
-    /// «¿A qué horas?» of a new medicine (MedTimes): the meals and the extra times.
+    /// «Elige una o varias horas» of a new medicine (MedTimes): the meals and the extra times.
     @State private var choices: [TimeChoice]
     /// Why Guardar or Copiar did not go ahead, in Spanish.
     @State private var problem: String?
@@ -313,6 +326,7 @@ struct ReminderEditor: View {
             dismiss()
         }
     }
+    @State private var loadingPhoto = false
     @State private var boxItem: PhotosPickerItem?
     @State private var boxImage: UIImage?
     @StateObject private var recorder = VoiceRecorder()
@@ -329,6 +343,37 @@ struct ReminderEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    let stored = store.reminders.first { $0.id == reminder.id }
+                    let preview = boxImage ?? (stored?.hasBoxPhoto == true ? store.image(for: "box-\(reminder.id)") : nil)
+                    PhotosPicker(selection: $boxItem, matching: .images) {
+                        HStack {
+                            Label(preview == nil ? "Añadir foto" : "Cambiar foto", systemImage: "camera.viewfinder")
+                            Spacer()
+                            if let preview {
+                                Image(uiImage: preview)
+                                    .resizable().scaledToFit()
+                                    .frame(width: 40, height: 40)
+                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                            }
+                        }
+                    }
+                    .accessibilityLabel(preview == nil ? "Añadir foto de la pastilla o de la caja" : "Cambiar la foto de la medicina")
+                    .frame(minHeight: 44)
+                    if boxImage != nil || stored?.hasBoxPhoto == true || stored?.photoObject != nil {
+                        PhotoStatusView(kind: .reminders, rowId: reminder.id, elderId: reminder.elderId,
+                                        picked: boxImage != nil,
+                                        removeTitle: PhotoCopy.removeBoxTitle,
+                                        removeMessage: PhotoCopy.removeBoxMessage,
+                                        onRemove: removeBoxPhoto)
+                    }
+                    VoiceRecorderRow(recorder: recorder)
+                } header: {
+                    Text("Foto de la pastilla o de la caja y voz")
+                } footer: {
+                    Text(PhotoCopy.boxFooter)
+                }
+
                 if isNew {
                     Section {
                         ForEach($choices) { $choice in
@@ -343,7 +388,7 @@ struct ReminderEditor: View {
                         }
                         .disabled(!MedTimes.canAddTime(count: chosenTimes.count, fasting: fasting))
                     } header: {
-                        Text("¿A qué horas?")
+                        Text("Elige una o varias horas")
                     } footer: {
                         Text(timesFooter)
                     }
@@ -356,6 +401,18 @@ struct ReminderEditor: View {
                     }
                 }
 
+                if !isNew {
+                    Section {
+                        Button(action: startCopy) {
+                            Label("Añadir otra hora", systemImage: "plus.square.on.square")
+                                .frame(minHeight: 44)
+                        }
+                        .disabled(loadingPhoto)
+                    } footer: {
+                        Text("Crea otro aviso igual (nombre, foto de la caja y tu voz) a la hora que elijas, para que suene varias veces al día.")
+                    }
+
+                }
                 Section {
                     TextField("¿Qué tiene que tomar?", text: $title, axis: .vertical)
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -381,44 +438,7 @@ struct ReminderEditor: View {
                          : "Para análisis: su móvil le dirá «No desayunes».")
                 }
 
-                Section {
-                    PhotosPicker(selection: $boxItem, matching: .images) {
-                        HStack {
-                            Label(boxImage == nil ? "Foto de la caja" : "Cambiar foto de la caja", systemImage: "camera.viewfinder")
-                            Spacer()
-                            if let boxImage {
-                                Image(uiImage: boxImage)
-                                    .resizable().scaledToFill()
-                                    .frame(width: 40, height: 40)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                            }
-                        }
-                    }
-                    let stored = store.reminders.first { $0.id == reminder.id }
-                    if boxImage != nil || stored?.hasBoxPhoto == true || stored?.photoObject != nil {
-                        PhotoStatusView(kind: .reminders, rowId: reminder.id, elderId: reminder.elderId,
-                                        picked: boxImage != nil,
-                                        removeTitle: PhotoCopy.removeBoxTitle,
-                                        removeMessage: PhotoCopy.removeBoxMessage,
-                                        onRemove: removeBoxPhoto)
-                    }
-                    VoiceRecorderRow(recorder: recorder)
-                } header: {
-                    Text("Ayudas (opcional)")
-                } footer: {
-                    Text(PhotoCopy.boxFooter)
-                }
-
                 if !isNew {
-                    Section {
-                        Button(action: startCopy) {
-                            Label("Copiar a otra hora", systemImage: "plus.square.on.square")
-                                .frame(minHeight: 44)
-                        }
-                    } footer: {
-                        Text("Crea otro aviso igual (nombre, foto de la caja y tu voz) a la hora que elijas, para que suene varias veces al día.")
-                    }
-
                     Section {
                         Button("Quitar este aviso", role: .destructive) { confirmDelete = true }
                     }
@@ -435,7 +455,7 @@ struct ReminderEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Guardar", action: save)
-                        .disabled(trimmedTitle.isEmpty)
+                        .disabled(trimmedTitle.isEmpty || loadingPhoto)
                 }
             }
             .confirmationDialog("¿Quitar el aviso \(MedTimes.ofTimes([reminder.timeHm]))?", isPresented: $confirmDelete, titleVisibility: .visible) {
@@ -452,10 +472,17 @@ struct ReminderEditor: View {
             }
             .sheet(isPresented: $copying) { copySheet }
             .onChange(of: boxItem) { _, item in
+                guard let item else { loadingPhoto = false; return }
+                loadingPhoto = true
                 Task {
-                    if let data = try? await item?.loadTransferable(type: Data.self),
-                       let img = UIImage(data: data) {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    guard item == boxItem else { return }
+                    loadingPhoto = false
+                    if let data, let img = UIImage(data: data) {
                         boxImage = img
+                    } else {
+                        problem = "No se pudo leer la foto. Elige otra imagen."
+                        boxItem = nil
                     }
                 }
             }
@@ -515,13 +542,18 @@ struct TimeChoice: Identifiable, Equatable {
 }
 
 struct TimeChoiceRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var adaptive: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+    }
+
     @Binding var choice: TimeChoice
     let onToggle: () -> Void
     let onTimeChanged: () -> Void
     let onRemove: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
+        adaptive {
             if choice.extra {
                 // Always chosen: a mark to read, not a button (its time and «Quitar» follow).
                 mark.accessibilityHidden(true)
@@ -533,6 +565,7 @@ struct TimeChoiceRow: View {
             Spacer(minLength: 0)
             DatePicker(choice.label, selection: $choice.time, displayedComponents: .hourAndMinute)
                 .labelsHidden()
+                .accessibilityLabel("Hora de \(choice.label)")
                 .onChange(of: choice.time) { _, _ in onTimeChanged() }
             if choice.extra {
                 Button(role: .destructive, action: onRemove) {
@@ -562,11 +595,16 @@ struct TimeChoiceRow: View {
 // MARK: - Voice
 
 struct VoiceRecorderRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var adaptive: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+    }
+
     @ObservedObject var recorder: VoiceRecorder
     @StateObject private var player = VoicePlayer()
 
     var body: some View {
-        HStack {
+        adaptive {
             Button {
                 Task { await recorder.toggle() }
             } label: {
@@ -584,6 +622,7 @@ struct VoiceRecorderRow: View {
                     player.toggle(url)
                 } label: {
                     Image(systemName: player.isPlaying ? "stop.fill" : "play.fill")
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.bordered)
                 .accessibilityLabel(player.isPlaying ? "Parar" : "Escuchar")

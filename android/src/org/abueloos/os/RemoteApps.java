@@ -241,6 +241,13 @@ final class RemoteApps {
         Set<String> all = new LinkedHashSet<>(Arrays.asList(base));
         Set<String> remote = new LinkedHashSet<>(RemoteStore.approvedPackages(c));
         remote.addAll(RemoteStore.buttonPackages(c));
+        // Avoid rebuilding the entire home grid during the device-owner policy pass.
+        Set<String> hidden = RemoteStore.hiddenPackages(c);
+        for (Tile app : Tile.OPTIONAL_APPS) {
+            String pkg = app.externalPackages[0];
+            if (AbueloStore.isTileEnabled(c, app.key, true) && !hidden.contains(pkg)
+                    && app.launchIntent(c) != null) remote.add(pkg);
+        }
         // also drops kiosk escapes stored by an older build (the store refuses new ones)
         List<String> homes = factoryHomes(c);
         for (String pkg : remote) if (!neverInKiosk(pkg, homes)) all.add(pkg);

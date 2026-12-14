@@ -125,6 +125,7 @@ final class StatusScreen {
         m.setPadding(0, Ui.dp(a, 4), 0, 0);
         col.addView(m);
         TextView b = Ui.secondaryButton(a, "Conectar la nube", Ui.ORANGE, v -> a.openCloudSettings());
+        b.setMinHeight(Ui.dp(a,48));
         LinearLayout.LayoutParams blp = Ui.wrap();
         blp.topMargin = Ui.dp(a, 10);
         col.addView(b, blp);
@@ -161,19 +162,21 @@ final class StatusScreen {
             lp.topMargin = Ui.dp(a, 14);
             card.addView(wait, lp);
         } else {
-            LinearLayout tiles = Ui.row(a);
+            android.content.res.Configuration config=a.getResources().getConfiguration();
+            boolean narrow=config.screenWidthDp<400*config.fontScale;
+            LinearLayout tiles = narrow?Ui.vertical(a):Ui.row(a);
             tiles.setGravity(Gravity.TOP);
             int pct = Math.max(0, Math.min(100, e.batteryPercent));
             tiles.addView(Ui.statTile(a, R.drawable.ic_battery, pct + " %",
-                    e.isCharging ? "Cargando" : "Batería", Ui.batteryTint(pct, e.isCharging)), Ui.weight1());
-            tiles.addView(Ui.hspace(a, 10));
+                    e.isCharging ? "Cargando" : "Batería", Ui.batteryTint(pct, e.isCharging)), narrow?Ui.matchWrap():Ui.weight1());
+            tiles.addView(narrow?Ui.vspace(a,6):Ui.hspace(a,10));
             boolean awake = e.morningCheckinDone();
             tiles.addView(Ui.statTile(a, awake ? R.drawable.ic_sun : R.drawable.ic_moon,
-                    awake ? "Despierto" : "Aún no", "Hoy", awake ? Ui.CALL_GREEN : Ui.ORANGE), Ui.weight1());
-            tiles.addView(Ui.hspace(a, 10));
+                    awake ? "Despierto" : "Aún no", "Hoy", awake ? Ui.CALL_GREEN : Ui.ORANGE), narrow?Ui.matchWrap():Ui.weight1());
+            tiles.addView(narrow?Ui.vspace(a,6):Ui.hspace(a,10));
             tiles.addView(Ui.statTile(a, e.inQuietMode ? R.drawable.ic_bell_off : R.drawable.ic_bell,
                     e.inQuietMode ? "Vibración" : "Suena", "Timbre",
-                    e.inQuietMode ? Ui.QUIET : Ui.PHOTOS_BLUE), Ui.weight1());
+                    e.inQuietMode ? Ui.QUIET : Ui.PHOTOS_BLUE), narrow?Ui.matchWrap():Ui.weight1());
             LinearLayout.LayoutParams lp = Ui.matchWrap();
             lp.topMargin = Ui.dp(a, 14);
             card.addView(tiles, lp);

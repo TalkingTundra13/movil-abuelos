@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// The grandparent's apps (elder_apps) with per-app actions, the "Añadir" forms and the
@@ -10,44 +11,80 @@ struct RemoteAppsView: View {
     /// The app whose home button text is being written («Poner botón en su inicio»).
     @State private var labelFor: RemoteApp?
 
+    @State private var search = ""
+    @State private var confirmUnpair = false
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var textSize
+
     var body: some View {
         List {
             if remote.isDemo {
                 Section {
                     Label("Ejemplo: así verás las apps de su móvil cuando conectes la nube.", systemImage: "info.circle")
-                        .font(.footnote)
-                        .foregroundStyle(.orange)
+                        .font(.subheadline)
                 }
             } else if !remote.isPaired {
-                RemotePairingSection()
+                RemotePairingSection().id(remote.destinationID)
             }
-            statusSection
-            addSection
-            appsSections
-            RemoteOrdersSection()
-            if remote.isPaired && !remote.isDemo {
-                Section {
-                    Button("Desvincular este iPhone", role: .destructive) { remote.unpair() }
-                } footer: {
-                    Text("Para volver a mandar órdenes tendrás que escribir otra vez el código de su móvil.")
+            if remote.isDemo || remote.isPaired {
+                if search.isEmpty {
+                    statusSection
+                    RemoteOrdersSection()
+                    addSection
+                } else if !remote.commands.isEmpty || remote.loadError != nil || remote.orderError != nil {
+                    Button {
+                        search = ""
+                    } label: {
+                        Label("Volver al estado y las órdenes", systemImage: "list.bullet")
+                            .frame(minHeight: 44)
+                    }
+                }
+                appsSections
+                if search.isEmpty, remote.isPaired, !remote.isDemo {
+                    Section {
+                        Button(role: .destructive) { confirmUnpair = true } label: {
+                            Text("Desvincular este iPhone").frame(minHeight: 44)
+                        }
+                        .disabled(remote.isSending)
+                    }
                 }
             }
         }
         .navigationTitle("Apps de \(remote.elderName)")
         .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $search, prompt: "Nombre o función de la app")
         .refreshable { await remote.reload() }
-        .task {
-            // Own load: the row's task in Su móvil is cancelled as soon as this screen is pushed.
+        .task(id: store.selectedElderId) {
             remote.attach(store)
             await remote.reload()
-            await remote.pollOrders()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: RemotePairing.didChange)) { note in
+            if note.object as? String == remote.elderId { remote.attach(store) }
+        }
+        .onChange(of: store.supabaseUrl) { reattach() }
+        .onChange(of: store.supabaseKey) { reattach() }
+        .task(id: scenePhase) {
+            if scenePhase == .active { await remote.pollOrders() }
+        }
+        .onChange(of: remote.destinationID) {
+            selected = nil
+            labelFor = nil
+            showWebForm = false
+            confirmUnpair = false
+            search = ""
+        }
+        .alert("¿Desvincular el móvil de \(remote.elderName)?", isPresented: $confirmUnpair) {
+            Button("Desvincular", role: .destructive) { remote.unpair() }
+            Button("Cancelar", role: .cancel) {}
+        } message: {
+            Text("Tendrás que volver a introducir el código de su móvil para enviar nuevas órdenes.")
         }
         .confirmationDialog(selected?.displayName ?? "", isPresented: isShowing($selected), titleVisibility: .visible,
                             presenting: selected) { app in
             actionButtons(app)
         } message: { app in
-            // The list comes from the phone unsigned: show the real package before an order is signed.
-            if !app.isWeb { Text(app.packageName) }
+            Text("Móvil de \(remote.elderName)\n\(app.isWeb ? app.url : app.packageName)\n\(FamilyAppsCatalog.description(of: app))")
         }
         .sheet(isPresented: $showWebForm) {
             NavigationStack { RemoteWebButtonView() }
@@ -59,116 +96,150 @@ struct RemoteAppsView: View {
         }
     }
 
+    private func reattach() {
+        remote.attach(store)
+        Task { await remote.reload() }
+    }
+
     // MARK: Sections
 
     private var statusSection: some View {
         Section {
-            HStack {
-                Spacer()
-                Button {
-                    Task {
-                        if await remote.send(.refreshApps) { await remote.reload() }
-                    }
-                } label: {
-                    Label("Actualizar lista", systemImage: "arrow.clockwise")
-                }
-                .disabled(remote.isSending)
-                .accessibilityIdentifier("remote.refresh")
+            Button {
+                send(.refreshApps, "")
+            } label: {
+                Label("Actualizar lista", systemImage: "arrow.clockwise").frame(minHeight: 44)
             }
-            if let error = remote.loadError {
-                Label(error, systemImage: "exclamationmark.icloud").font(.footnote).foregroundStyle(Brand.danger)
+            .disabled(remote.isSending || remote.commands.contains { $0.kind == RemoteKind.refreshApps.rawValue && $0.isActive })
+            .accessibilityIdentifier("remote.refresh")
+            if let error = remote.loadError ?? remote.orderError {
+                Label(error, systemImage: "exclamationmark.icloud").font(.subheadline)
+                Button { Task { await remote.reload() } } label: {
+                    Text("Reintentar conexión").frame(minHeight: 44)
+                }
+                .disabled(remote.isLoading)
             }
         } footer: {
-            Text("Tu familiar no tiene que hacer nada: su móvil recoge las órdenes solo y te dice aquí cómo fue.")
+            Text("Pulsa una app para elegir si se muestra en su inicio, cambiar el texto de su botón o abrirla en su móvil.")
         }
     }
 
     private var addSection: some View {
         Section("Añadir") {
-            addRow("Botón con enlace web", symbol: "link.circle.fill", id: "web") { showWebForm = true }
+            Button { showWebForm = true } label: {
+                Label("Botón con enlace web", systemImage: "link.circle.fill").frame(minHeight: 44)
+            }
+            .accessibilityIdentifier("remote.add.web")
+            DisclosureGroup {
+                ForEach(FamilyAppsCatalog.useful) { pick in
+                    VStack(alignment: .leading, spacing: 5) {
+                        Label(pick.name, systemImage: pick.symbol).font(.headline)
+                        Text(FamilyAppsCatalog.purpose(of: pick.package) ?? "").font(.subheadline)
+                        if let app = remote.apps.first(where: { $0.packageName == pick.package }) {
+                            Button { selected = app } label: {
+                                Text("Configurar \(pick.name)").frame(minHeight: 44)
+                            }
+                        } else if let url = FamilyAppsRules.playURL(for: pick.package) {
+                            Link(destination: url) {
+                                Text("Ver \(pick.name) en Google Play").frame(minHeight: 44)
+                            }
+                        }
+                    }
+                }
+                Text("Algunas ofrecen compras opcionales o muestran anuncios. Comprueba su ficha en Google Play.")
+                    .font(.subheadline)
+            } label: {
+                Label("Apps útiles con opciones gratuitas", systemImage: "lightbulb").frame(minHeight: 44)
+            }
         }
     }
 
     @ViewBuilder private var appsSections: some View {
-        let onHome = remote.apps.filter(\.onHome)
-        let others = remote.apps.filter { !$0.onHome }
-        if !onHome.isEmpty {
-            Section("Con botón en su inicio") { ForEach(onHome) { appRow($0) } }
-        }
-        Section {
-            if others.isEmpty && onHome.isEmpty {
-                Text(remote.isLoading ? "Cargando…" : "Su móvil aún no ha enviado sus apps. Pulsa «Actualizar lista».")
+        let matches = remote.apps.filter { !$0.itemId.hasPrefix("button:") && FamilyAppsCatalog.matches($0, search: search) }
+        if matches.isEmpty {
+            if !search.isEmpty {
+                ContentUnavailableView.search(text: search)
+            } else if remote.isLoading {
+                ProgressView("Cargando apps…")
+            } else {
+                Text("Su móvil aún no ha enviado sus apps. Pulsa «Actualizar lista».")
                     .foregroundStyle(.secondary)
             }
-            ForEach(others) { appRow($0) }
-        } header: {
-            Text("Otras apps")
-        } footer: {
-            Text("Toca una app para abrírsela, ponerle botón u ocultarla.")
+        } else {
+            appGroup("Con botón en su inicio", matches.filter { $0.onHome && !$0.hidden })
+            appGroup("Sin botón en su inicio", matches.filter { !$0.onHome && !$0.hidden })
+            appGroup("Ocultas en su móvil", matches.filter(\.hidden))
         }
     }
 
-    // MARK: Rows
-
-    private func addRow(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol).foregroundStyle(.primary)
-        }
-        .accessibilityIdentifier("remote.add.\(id)")
-    }
-
-    private func appRow(_ app: RemoteApp) -> some View {
-        Button { selected = app } label: {
-            HStack(spacing: 12) {
-                RemoteAppIcon(app: app)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(app.displayName).foregroundStyle(.primary)
-                    HStack(spacing: 6) {
-                        if app.onHome { tag(app.buttonLabel.isEmpty ? "Botón" : FamilyLabels.forDisplay(app.buttonLabel), Brand.callGreen) }
-                        if app.hidden { tag("Oculta", .secondary) }
-                        if app.isWeb { tag("Enlace web", Brand.photosBlue) }
-                        if app.isSystem && !app.hidden { tag("De fábrica", .secondary) }
+    @ViewBuilder private func appGroup(_ title: String, _ apps: [RemoteApp]) -> some View {
+        if !apps.isEmpty {
+            Section(title) {
+                ForEach(apps) { app in
+                    Button { selected = app } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            if !textSize.isAccessibilitySize {
+                                RemoteAppIcon(app: app).accessibilityHidden(true)
+                            }
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(app.displayName).font(.headline)
+                                Text(FamilyAppsCatalog.description(of: app)).font(.subheadline)
+                                if app.onHome {
+                                    Label("En inicio · \(app.buttonLabel.isEmpty ? app.displayName : app.buttonLabel)",
+                                          systemImage: "house").font(.subheadline)
+                                }
+                                if app.hidden {
+                                    Label("Oculta", systemImage: "eye.slash").font(.subheadline)
+                                } else if app.approved && !app.isWeb {
+                                    Label("Permitida", systemImage: "checkmark.circle").font(.subheadline)
+                                }
+                                if app.isSystem { Text("De fábrica").font(.subheadline) }
+                            }
+                            .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .foregroundStyle(.primary)
+                        .contentShape(.rect)
                     }
+                    .accessibilityHint("Muestra los ajustes de esta app")
+                    .accessibilityIdentifier("remote.app.\(app.itemId)")
                 }
-                Spacer()
             }
         }
-        .accessibilityIdentifier("remote.app.\(app.itemId)")
-    }
-
-    private func tag(_ text: String, _ color: Color) -> some View {
-        Text(text)
-            .font(.caption2.weight(.semibold))
-            .lineLimit(1)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
-            .foregroundStyle(color)
-            .background(Capsule().fill(color.opacity(0.12)))
     }
 
     @ViewBuilder private func actionButtons(_ app: RemoteApp) -> some View {
         if app.isWeb {
             Button("Quitar botón", role: .destructive) { send(.removeButton, app.itemId) }
         } else {
-            if !app.hidden { Button("Abrir ahora en su móvil") { send(.openApp, app.packageName) } }
-            if app.onHome {
-                Button("Quitar botón de su inicio") { send(.removeButton, app.itemId) }
-            } else if !app.hidden {
-                // The text first: her pill fits 10 letters, and a cut name («CALCULADOR») must not
-                // reach her screen without the family seeing it.
-                Button("Poner botón en su inicio") { labelFor = app }
+            if !FamilyAppsRules.restricted(app.packageName) {
+                if app.hidden {
+                    Button("Mostrar en su móvil") { send(.showApp, app.packageName) }
+                } else {
+                    Button(app.onHome ? "Cambiar nombre del botón" : "Poner botón en su inicio") { labelFor = app }
+                    if app.onHome {
+                        Button("Quitar botón de su inicio") { send(.removeButton, app.itemId) }
+                    }
+                    Button("Abrir ahora en su móvil") { send(.openApp, app.packageName) }
+                    if !app.isProtected {
+                        Button("Ocultar y quitar su botón") { send(.hideApp, app.packageName) }
+                    }
+                }
             }
-            if app.hidden {
-                Button("Mostrar") { send(.showApp, app.packageName) }
-            } else if !app.isProtected {
-                Button("Ocultar") { send(.hideApp, app.packageName) }
+            if let url = FamilyAppsRules.playURL(for: app.packageName) {
+                Button("Ver ficha en Google Play") {
+                    openURL(url) { accepted in
+                        if !accepted { remote.toast("No se pudo abrir la ficha de Google Play.", kind: .warning) }
+                    }
+                }
             }
         }
         Button("Cancelar", role: .cancel) {}
     }
 
     private func send(_ kind: RemoteKind, _ target: String, label: String = "") {
-        Task { await remote.send(kind, target: target, label: label) }
+        let destination = remote.destinationID
+        Task { await remote.send(kind, target: target, label: label, destination: destination) }
     }
 
     private func isShowing<T>(_ item: Binding<T?>) -> Binding<Bool> {
@@ -185,7 +256,8 @@ private struct RemoteButtonLabelView: View {
 
     init(app: RemoteApp) {
         self.app = app
-        _label = State(initialValue: RemoteRules.suggestedLabel(package: app.packageName, name: app.label))
+        let suggestion = FamilyAppsCatalog.pick(for: app.packageName)?.label ?? RemoteRules.buttonLabel(app.label)
+        _label = State(initialValue: app.buttonLabel.isEmpty ? suggestion : RemoteRules.buttonLabel(app.buttonLabel))
     }
 
     var body: some View {
@@ -197,6 +269,7 @@ private struct RemoteButtonLabelView: View {
                         let fixed = RemoteRules.typedButtonLabel(new)
                         if fixed != new { label = fixed }
                     }
+                    .frame(minHeight: 44)
                     .accessibilityIdentifier("remote.buttonLabel")
             } footer: {
                 Text("Así se leerá en su pantalla de inicio. Caben \(RemoteRules.maxButtonLabel) letras, sin emojis.")
@@ -207,9 +280,12 @@ private struct RemoteButtonLabelView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Poner") {
+                Button(app.onHome ? "Guardar" : "Poner") {
+                    let destination = remote.destinationID
+                    let text = RemoteRules.buttonLabel(label)
                     Task {
-                        if await remote.send(.addButton, target: app.packageName, label: RemoteRules.buttonLabel(label)) { dismiss() }
+                        if await remote.send(.addButton, target: app.packageName, label: text,
+                                             destination: destination) { dismiss() }
                     }
                 }
                 .disabled(RemoteRules.buttonLabel(label).isEmpty || remote.isSending)
@@ -240,6 +316,6 @@ struct RemoteAppIcon: View {
 
     private var symbol: String {
         if app.isWeb { return "globe" }
-        return RemoteRules.quickPicks.first { $0.package == app.packageName }?.symbol ?? "app.fill"
+        return FamilyAppsCatalog.pick(for: app.packageName)?.symbol ?? "app.fill"
     }
 }

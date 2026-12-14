@@ -102,6 +102,13 @@ final class PowerWatcher extends BroadcastReceiver {
                 onBattery(intent);
                 break;
             case Intent.ACTION_SCREEN_ON:
+                main.postDelayed(()->{
+                    Activity a=screens.resumed();
+                    if(a==null||!a.hasWindowFocus()||StatusCenter.isInCall(a)||CallBell.busy()||AbueloStore.isMaintenanceModeActive(a))return;
+                    android.app.KeyguardManager lock=a.getSystemService(android.app.KeyguardManager.class);
+                    if(lock==null||lock.isKeyguardLocked()||lock.isDeviceSecure()||!AbueloDeviceAdminReceiver.isDeviceOwner(a))return;
+                    if(AbueloStore.directWake(a)&&a instanceof HomeActivity)((HomeActivity)a).wakeHome();
+                },450);
                 main.removeCallbacks(warningRetry);
                 main.postDelayed(warningRetry, SCREEN_ON_SETTLE_MS);
                 break;

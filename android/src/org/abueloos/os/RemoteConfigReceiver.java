@@ -47,6 +47,9 @@ public final class RemoteConfigReceiver extends BroadcastReceiver {
                 answer(0, "rejected: unknown DEV extra");
                 break;
             case ACTION_TEST_ORDER:
+                if(!CloudConfigReceiver.isDevLocalBuild(context)){
+                    answer(0,"test orders require a local development build");break;
+                }
                 testOrder(context, intent.getStringExtra("json"));
                 break;
             default:

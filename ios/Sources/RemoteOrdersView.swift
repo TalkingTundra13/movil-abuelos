@@ -5,36 +5,72 @@ struct RemoteOrdersSection: View {
     @EnvironmentObject var remote: RemoteStore
 
     var body: some View {
-        Section {
-            if remote.commands.isEmpty {
-                Text("Aún no has enviado nada.").foregroundStyle(.secondary)
-            }
-            ForEach(remote.commands) { command in
-                HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(command.summary).lineLimit(2)
-                        Text(command.statusText)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(command.statusColor)
-                        if !command.result.isEmpty {
-                            Text(command.result).font(.caption).foregroundStyle(.secondary)
-                        }
-                        if let at = command.createdAt {
-                            Text(Fmt.relative(at)).font(.caption2).foregroundStyle(.tertiary)
-                        }
-                    }
-                    Spacer()
-                    if command.isPending {
-                        Button("Cancelar") { Task { await remote.cancel(command) } }
-                            .buttonStyle(.bordered)
-                            .tint(Brand.danger)
-                            .accessibilityIdentifier("remote.cancel")
+        if !remote.commands.isEmpty {
+            let recent = remote.commands.filter { !$0.isActive }
+            Section {
+                ForEach(remote.commands.filter(\.isActive)) { command in order(command) }
+                if let latest = recent.first { order(latest) }
+                if recent.count > 1 {
+                    DisclosureGroup {
+                        ForEach(recent.dropFirst()) { command in order(command) }
+                    } label: {
+                        Text("Ver órdenes anteriores").frame(minHeight: 44)
                     }
                 }
-                .accessibilityElement(children: .contain)
+                Button {
+                    Task { await remote.reload() }
+                } label: {
+                    Label("Comprobar estado", systemImage: "arrow.clockwise").frame(minHeight: 44)
+                }
+                .disabled(remote.isLoading || remote.isSending)
+                .accessibilityIdentifier("remote.check")
+            } header: {
+                Text("Últimas órdenes")
+            } footer: {
+                if remote.hasActiveOrders {
+                    Text("Puedes cancelar una orden hasta que su móvil la recoja.")
+                }
             }
-        } header: {
-            Text("Últimas órdenes")
+        }
+    }
+
+    private func order(_ command: RemoteCommand) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(command.summary).font(.headline)
+            Label(status(command), systemImage: symbol(command))
+                .font(.subheadline.bold())
+            if !command.result.isEmpty { Text(command.result).font(.subheadline) }
+            if let date = command.createdAt {
+                Text(date, format: .dateTime.day().month().hour().minute())
+                    .font(.subheadline).foregroundStyle(.secondary)
+            }
+            if command.isPending {
+                Button {
+                    Task { await remote.cancel(command) }
+                } label: {
+                    Label("Cancelar solicitud", systemImage: "xmark.circle").frame(minHeight: 44)
+                }
+                .buttonStyle(.bordered)
+                .disabled(remote.isSending)
+                .accessibilityHint(command.summary)
+                .accessibilityIdentifier("remote.cancel")
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func status(_ command: RemoteCommand) -> String {
+        return command.statusText
+    }
+
+    private func symbol(_ command: RemoteCommand) -> String {
+        switch command.status {
+        case "done": "checkmark.circle"
+        case "failed", "rejected": "exclamationmark.triangle"
+        case "cancelled": "xmark.circle"
+        case "running": "iphone"
+        default: "clock"
         }
     }
 }
@@ -43,27 +79,38 @@ struct RemoteOrdersSection: View {
 struct RemotePairingSection: View {
     @EnvironmentObject var remote: RemoteStore
     @State private var code = ""
-    @State private var invalid = false
+    @State private var error: String?
 
     var body: some View {
         Section {
-            TextField("ABCD-EFGH-JKLM-NPQR", text: $code)
+            SecureField("Código de 16 caracteres", text: $code)
+                .frame(minHeight: 44)
                 .font(.system(.title3, design: .monospaced))
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
+                .onChange(of: code) { error = nil }
                 .accessibilityIdentifier("remote.pairing.code")
-            Button("Vincular") {
-                invalid = !remote.pair(code)
-                guard !invalid else { return }
+            Button {
+                guard RemoteSigner.normalizedCode(code) != nil else {
+                    error = "Comprueba el código de su móvil. Son 16 letras y números."
+                    return
+                }
+                guard remote.pair(code) else {
+                    error = "No se pudo guardar el vínculo. Comprueba el móvil elegido y vuelve a intentarlo con el iPhone desbloqueado."
+                    return
+                }
                 code = ""
+                let destination = remote.destinationID
                 // The first order proves the code: a mistyped one shows up as rejected in Últimas órdenes.
-                Task { await remote.send(.refreshApps) }
+                Task { await remote.send(.refreshApps, destination: destination) }
+            } label: {
+                Text("Vincular").frame(minHeight: 44)
             }
-            .disabled(code.isEmpty)
+            .disabled(code.isEmpty || remote.isSending)
             .accessibilityIdentifier("remote.pairing.save")
-            if invalid {
-                Text("Ese código no es válido. Son 16 letras y números, como sale en su móvil.")
-                    .font(.footnote)
+            if let error {
+                Label(error, systemImage: "exclamationmark.triangle")
+                    .font(.subheadline)
                     .foregroundStyle(Brand.danger)
             }
         } header: {

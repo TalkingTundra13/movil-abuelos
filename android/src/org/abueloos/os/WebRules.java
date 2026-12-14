@@ -234,7 +234,7 @@ final class WebRules {
     /** The host or any parent domain of it is on the list (a.b.doubleclick.net, not notdoubleclick.net). */
     static boolean isBlocked(String host, Set<String> blocked) {
         if (host == null || blocked == null || blocked.isEmpty()) return false;
-        String h = host;
+        String h = host.toLowerCase(Locale.ROOT).replaceFirst("[.]+$", "");
         while (true) {
             if (blocked.contains(h)) return true;
             int dot = h.indexOf('.');

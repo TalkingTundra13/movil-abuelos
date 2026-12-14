@@ -55,6 +55,7 @@ else
   echo "==> 2b. (Opcional) Sin WhatsApp: deja el APK en vendor/WhatsApp.apk para instalarlo."
 fi
 
+# No third-party install required: YouTube also opens in the built-in browser.
 echo "==> 3. Activando modo Device Owner oficial (conservando Bootloader cerrado y Play Integrity)..."
 # Only the owner line counts (the package also shows up in other parts of the dump).
 DPM_DUMP="$(adb shell dumpsys device_policy 2>/dev/null || true)"

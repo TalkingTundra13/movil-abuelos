@@ -30,7 +30,7 @@
     <string name="reminder_demo_howto">Una con el desayuno</string>
 
     <!-- TalkBack -->
-    <string name="reminder_photo_described">Foto de la caja</string>
+    <string name="reminder_photo_described">Foto de la pastilla o de la caja</string>
 
     <!-- Voice -->
     <string name="reminder_spoken_dose">%1$s, %2$s Es la hora de %3$s.</string>

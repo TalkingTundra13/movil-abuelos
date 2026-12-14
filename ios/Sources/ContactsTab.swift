@@ -13,6 +13,7 @@ struct ContactsTab: View {
         let approvedIds = list.filter(\.isApproved).map(\.id)
 
         List {
+
             if !pending.isEmpty {
                 Section {
                     ForEach(pending) { c in
@@ -29,9 +30,9 @@ struct ContactsTab: View {
                 SpeedDialPreview(elder: elder, contacts: store.speedDial(for: elder.id))
                     .listRowInsets(EdgeInsets(top: 12, leading: 12, bottom: 12, trailing: 12))
             } header: {
-                Text("Así salen arriba en su pantalla")
+                Text("Favoritos para llamadas por teléfono")
             } footer: {
-                Text("Su móvil enseña los 3 primeros de la lista. Para cambiar el orden pulsa «Ordenar» y arrastra.")
+                Text("Los tres primeros contactos aprobados son sus favoritos. Para cambiar el orden, pulsa «Ordenar» y arrastra.")
             }
 
             Section("Todos sus contactos (\(list.count))") {
@@ -74,6 +75,8 @@ struct ContactsTab: View {
         }
         .safeAreaInset(edge: .bottom) {
             AddButton(title: "Añadir contacto") { editing = newContact(for: elder) }
+                .padding(.top, 8)
+                .background(.bar)
         }
         .sheet(item: $editing) { c in
             ContactEditor(contact: c, isNew: !store.contacts.contains(where: { $0.id == c.id }))
@@ -87,6 +90,11 @@ struct ContactsTab: View {
 
 /// A number she dictated by voice: the family approves it or deletes it.
 struct PendingContactRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var adaptive: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(alignment: .center, spacing: 10))
+    }
+
     @EnvironmentObject var store: FamilyStore
     let contact: ElderContact
     let image: UIImage?
@@ -97,11 +105,11 @@ struct PendingContactRow: View {
             Text("Lo dictó por voz. Su móvil no lo usa hasta que lo apruebes.")
                 .font(.footnote)
                 .foregroundStyle(.orange)
-            HStack(spacing: 10) {
-                Button("Aprobar") { store.approveContact(contact) }
+            adaptive {
+                Button { store.approveContact(contact) } label: { Text("Aprobar").frame(minHeight: 44) }
                     .buttonStyle(.borderedProminent)
                     .tint(Brand.callGreen)
-                Button("Borrar", role: .destructive) { store.deleteContacts([contact.id]) }
+                Button(role: .destructive) { store.deleteContacts([contact.id]) } label: { Text("Borrar").frame(minHeight: 44) }
                     .buttonStyle(.bordered)
             }
         }
@@ -110,13 +118,19 @@ struct PendingContactRow: View {
 }
 
 struct ContactRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var adaptive: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(alignment: .center, spacing: 12))
+    }
+
     let contact: ElderContact
     let position: Int?
     let image: UIImage?
 
     var body: some View {
-        HStack(spacing: 12) {
+        adaptive {
             Avatar(name: contact.name, tint: tint, image: image, size: 46)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(FamilyLabels.forDisplay(contact.name)).font(.body.weight(.semibold))
                 Text([contact.relation, contact.phone].filter { !$0.isEmpty }.joined(separator: " · "))
@@ -131,7 +145,7 @@ struct ContactRow: View {
                 Text("\(position)")
                     .font(.headline.monospacedDigit())
                     .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
+                    .frame(minWidth: 32, minHeight: 32)
                     .background(Brand.speedDial[position - 1], in: Circle())
                     .accessibilityLabel("Tecla rápida \(position)")
             }
@@ -147,12 +161,17 @@ struct ContactRow: View {
 
 /// Mirrors the three speed-dial faces on AbueloOS ("1 · Hijos", "2 · Nietos", "3 · Casa").
 struct SpeedDialPreview: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var adaptive: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(alignment: .center, spacing: 8))
+    }
+
     @EnvironmentObject var store: FamilyStore
     let elder: ElderProfile
     let contacts: [ElderContact]
 
     var body: some View {
-        HStack(spacing: 8) {
+        adaptive {
             ForEach(0..<3, id: \.self) { i in
                 let c = i < contacts.count ? contacts[i] : nil
                 VStack(spacing: 6) {
@@ -169,12 +188,13 @@ struct SpeedDialPreview: View {
                     }
                     Text(c.map { "\(i + 1) · \(FamilyLabels.forDisplay($0.name))" } ?? "\(i + 1) · Libre")
                         .font(.subheadline.weight(.bold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                        .multilineTextAlignment(.center)
                         .foregroundStyle(c == nil ? .secondary : .primary)
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 10)
+                .accessibilityElement(children: .combine)
                 .background(Color(.systemBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -212,9 +232,10 @@ struct ContactEditor: View {
                 Section {
                     HStack {
                         Spacer()
+                        let currentPhoto = pickedImage ?? store.contactImage(contact) ?? AbueloArt.avatar(for: contact.name)
                         PhotosPicker(selection: $pickedItem, matching: .images) {
                             Avatar(name: contact.name.isEmpty ? "?" : contact.name, tint: Brand.night,
-                                   image: pickedImage ?? store.contactImage(contact) ?? AbueloArt.avatar(for: contact.name), size: 104)
+                                   image: currentPhoto, size: 104)
                                 .overlay(alignment: .bottomTrailing) {
                                     Image(systemName: "camera.circle.fill")
                                         .font(.system(size: 32))

@@ -128,7 +128,7 @@ public final class InCallActivity extends Activity {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
             KeyguardManager km = getSystemService(KeyguardManager.class);
-            if (km != null) km.requestDismissKeyguard(this, null);
+            if (km != null&&!km.isDeviceSecure()) km.requestDismissKeyguard(this, null);
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -241,7 +241,7 @@ public final class InCallActivity extends Activity {
         if (next == Phase.ACTIVE && activeSinceWall == 0L) activeSinceWall = connectTime(call);
         if (next != Phase.ACTIVE && next != Phase.HOLDING && next != Phase.DIALING) keypadOn = false;
 
-        String key = next + "|" + keypadOn + "|" + System.identityHashCode(call);
+        String key = StatusCenter.privateLock(this)+"|"+ next + "|" + keypadOn + "|" + System.identityHashCode(call);
         if (!key.equals(builtKey)) {
             builtKey = key;
             if (phaseChanged) root.lockFor(Ui.LOCK_AFTER_CALL_STATE_MS);
@@ -296,6 +296,11 @@ public final class InCallActivity extends Activity {
         speakerKey = null;
         String number = AbueloInCallService.callerNumber(call);
         AbueloStore.ContactItem contact = AbueloStore.findContactByNumber(this, number);
+        if (StatusCenter.privateLock(this)) {
+            if(p!=Phase.ENDED)showWarn(call,number,contact);
+            number="";
+            contact=null;
+        }
         if (p == Phase.ENDED) {
             buildEnded(call, number, contact);
             return;
@@ -305,9 +310,10 @@ public final class InCallActivity extends Activity {
         } else {
             buildTop(call, p, number, contact);
         }
-        addRow(buildSlotA(p), Ui.dp(this, 152, 124));
+        boolean small=Ui.usableSizeDp(this)[1]<620;
+        addRow(buildSlotA(p),small?Ui.dp(this,78):Ui.dp(this,152,124));
         addGap(Ui.oppositeGapPx(this, true));
-        addRow(buildSlotB(p), Ui.dp(this, 96, 88));
+        addRow(buildSlotB(p),small?Ui.dp(this,66):Ui.dp(this,96,88));
     }
 
     /** Status, photo, name, relation or timer, then the warning card or the hint line. */
@@ -317,9 +323,9 @@ public final class InCallActivity extends Activity {
         ImageView avatar = new ImageView(this);
         avatar.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         avatar.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        int avatarDp = Ui.isCompact(this) ? 104 : 140;
+        int avatarDp = Ui.usableSizeDp(this)[1]<620 ? 56 : Ui.isCompact(this) ? 98 : 126;
         avatar.setImageDrawable(avatarFor(contact, avatarDp));
-        addRow(avatar, Ui.dp(this, avatarDp));
+        if(Ui.usableSizeDp(this)[1]>=560)addRow(avatar, Ui.dp(this, avatarDp));
         addGap(Ui.dp(this, 8, 6));
         addRow(nameLine(number, contact), Ui.dp(this, 56, 52));
 
@@ -331,7 +337,7 @@ public final class InCallActivity extends Activity {
             String rel = contact != null && contact.relation != null ? contact.relation : "";
             second = fixedText(rel, 22f, 22f, 20f, Ui.WEIGHT_BOLD, R.color.night_ok, 1);
         }
-        addRow(second, Ui.dp(this, 32));
+        if(Ui.usableSizeDp(this)[1]>=560||timerView!=null)addRow(second,Ui.dp(this,32));
         addGap(Ui.dp(this, 8, 6));
 
         View info;
@@ -342,7 +348,8 @@ public final class InCallActivity extends Activity {
         } else {
             info = hintLine(p, number);
         }
-        addRow(info, infoH);
+        if(info instanceof android.widget.Button)((TextView)info).setAutoSizeTextTypeUniformWithConfiguration(16,21,1,1);
+        addRow(info,infoH);
         addFlex();
     }
 
@@ -466,6 +473,8 @@ public final class InCallActivity extends Activity {
 
     /** A saved name as written («Paco»); otherwise the number grouped by PhoneFormat, or «NÚMERO OCULTO». */
     private TextView nameLine(String number, AbueloStore.ContactItem contact) {
+        if(StatusCenter.privateLock(this))
+            return fixedText("Teléfono", NAME_NUMBER_SP, NAME_NUMBER_COMPACT_SP, Ui.Type.HERO.floorSp, Ui.WEIGHT_HEAVY, R.color.on_night, 1);
         if (contact != null) {
             Ui.Type hero = Ui.Type.HERO;
             return fixedText(contact.name, hero.regularSp, hero.compactSp, hero.floorSp, hero.weight, R.color.on_night, 1);

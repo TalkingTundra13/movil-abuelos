@@ -9,6 +9,12 @@
   <img src="docs/banner.png" alt="AbueloOS : un téléphone que tes grands-parents savent vraiment utiliser. Android pour eux, iPhone ou Android pour la famille. Gratuit et open source." width="100%">
 </p>
 
+**[AbueloOS 3.4 · Installer ou mettre à jour par USB](https://htsecurity.github.io/abueloos-instalador/)**
+
+Utilise le mode de conservation des données pour installer ou mettre à jour sans réinitialiser le téléphone. Installe Familia sur le second téléphone.
+
+[AbueloOS 3.4 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/AbueloOS-3.4.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [v3.4.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+
 <p align="center">
   <a href="https://github.com/htsecurity/movil-abuelos/stargazers"><img alt="Étoiles" src="https://img.shields.io/github/stars/htsecurity/movil-abuelos?style=flat&amp;label=%C3%A9toiles&amp;logo=github"></a>
   <a href="https://github.com/htsecurity/movil-abuelos/releases/latest"><img alt="Dernière version" src="docs/badges/version.svg"></a>
@@ -40,7 +46,7 @@ AbueloOS Familia (iPhone ou Android) permet aux enfants et aux petits-enfants de
 Les mots sur son téléphone et dans les deux apps de la famille sont en espagnol. Cette page est le guide en français. On l'a fait, deux frères, et c'est gratuit (MIT).
 
 **Tu ne sais pas programmer ?** Demande à une IA de l'installer gratuitement : [regarde le tutoriel vidéo (5:39)](https://youtu.be/6awlkdtrnnU)
-ou [suis le guide pas à pas](#installer-abueloos-gratuitement-en-le-demandant-à-une-ia). Nouveautés de cette version : [v0.2.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v0.2.0). Cette version ne contient pas d'APK. L'essai décrit sur cette page a été fait sur un émulateur.
+ou [suis le guide pas à pas](#installer-abueloos-gratuitement-en-le-demandant-à-une-ia).
 
 **Tu le veux déjà prêt ?** Si tu préfères ne pas le monter toi-même, inscris-toi sur la
 [liste d'attente du téléphone déjà préparé](https://htsecurity.github.io/movil-abuelos/#lista). Le formulaire n'est pas encore
@@ -93,7 +99,7 @@ puis le passe au téléphone par le câble. Toi, tu prépares le téléphone et 
 **En vidéo :** [le tutoriel complet, pas à pas (5:39)](https://youtu.be/6awlkdtrnnU) ou
 [la version courte (59 s)](https://youtube.com/shorts/R6EomOn8PAM).
 
-> ⚠️ **Tout ce qui est sur le téléphone est effacé.** Pour installer AbueloOS, le téléphone doit être réinitialisé
+> ⚠️ **Tout ce qui est sur le téléphone est effacé.** Pour la protection complète décrite ici, le téléphone doit être réinitialisé
 > et sans compte Google. Avant, garde les photos, les contacts et ce que tu veux conserver.
 
 > **Ce que nous avons testé.** Le 9 décembre 2026, après plusieurs essais, nous avons fait le test dont parle cette page. Nous avons utilisé

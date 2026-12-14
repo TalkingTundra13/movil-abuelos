@@ -99,7 +99,7 @@ final class RemindersScreen {
         if (list.isEmpty()) {
             LinearLayout card = Ui.card(a);
             card.addView(Ui.emptyState(a, R.drawable.ic_pill, "Sin avisos",
-                    "Su móvil le avisará a pantalla completa y en voz alta a la hora de cada medicina.", null, null));
+                    "Añade una foto de la pastilla o de la caja y elige una o varias horas. Cada toma tendrá su aviso.", null, null));
             page.addView(card);
         } else {
             page.addView(Ui.sectionHeader(a, "Avisos de " + e.name));
@@ -112,7 +112,7 @@ final class RemindersScreen {
                 card.addView(reminderRow(a, r, live && !r.isSample, also));
             }
             page.addView(card);
-            TextView foot = Ui.footer(a, "Toca un aviso para cambiarlo. Mantén pulsado para quitarlo.");
+            TextView foot = Ui.footer(a, "Toca una toma para cambiar su foto, añadir otra hora o quitar solo ese aviso.");
             LinearLayout.LayoutParams flp = Ui.matchWrap();
             flp.bottomMargin = Ui.dp(a, 12);
             page.addView(foot, flp);
@@ -191,7 +191,7 @@ final class RemindersScreen {
         if (box != null) {
             ImageView iv = new ImageView(a);
             iv.setImageBitmap(box);
-            iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             iv.setContentDescription("Foto de la caja");
             final float radius = Ui.dp(a, 10);
             iv.setOutlineProvider(new ViewOutlineProvider() {
@@ -201,11 +201,14 @@ final class RemindersScreen {
                 }
             });
             iv.setClipToOutline(true);
-            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 48), Ui.dp(a, 48));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Ui.dp(a, 64), Ui.dp(a, 64));
             ilp.leftMargin = Ui.dp(a, 10);
             row.addView(iv, ilp);
         }
 
+        if (box == null && !r.isFastingAlert) {
+            col.addView(Ui.caption(a, r.hasBoxPhoto || !r.photoObject.isEmpty() ? "Foto pendiente" : "Añadir foto"));
+        }
         final String id = r.id;
         final String timeHm = r.timeHm;
         Ui.makePressable(row, v -> {
@@ -218,7 +221,7 @@ final class RemindersScreen {
             return true;
         });
         row.setContentDescription(r.timeHm + ", " + r.title + (r.isFastingAlert ? ", en ayunas" : "")
-                + (also.isEmpty() ? "" : ", " + also));
+                + (also.isEmpty() ? "" : ", " + also) + (box != null ? ", con foto" : "") + ", editar aviso");
         row.setLayoutParams(Ui.matchWrap());
         return row;
     }
@@ -301,59 +304,8 @@ final class RemindersScreen {
         LinearLayout body = sheet.body();
         final Bitmap[] picked = {null};
 
-        // Time: a new medicine can take several at once (one row each), an existing one has its own.
-        final TimesPicker times = isNew ? new TimesPicker(a, r.isFastingAlert) : null;
-        if (times != null) {
-            body.addView(Ui.sectionHeader(a, "¿A qué horas?"));
-            LinearLayout.LayoutParams tclp = Ui.matchWrap();
-            tclp.bottomMargin = 0;
-            body.addView(times.card, tclp);
-            LinearLayout.LayoutParams tflp = Ui.matchWrap();
-            tflp.bottomMargin = Ui.dp(a, 18);
-            body.addView(times.footer, tflp);
-        } else {
-            body.addView(singleTimeCard(a, r));
-        }
-
-        // What to take
-        LinearLayout titleCard = Ui.card(a, 0);
-        EditText field = Ui.textField(a, "¿Qué tiene que tomar?", r.title,
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        field.setSingleLine(false);
-        field.setMinLines(1);
-        field.setMaxLines(4);
-        field.setGravity(Gravity.TOP | Gravity.START);
-        titleCard.addView(field);
-        titleCard.addView(Ui.divider(a, 16));
-        android.widget.HorizontalScrollView chips = Ui.chipRow(a, SUGGESTIONS, null, s -> {
-            field.setText(s);
-            field.setSelection(field.getText().length());
-        });
-        chips.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10));
-        chips.setClipToPadding(false);
-        titleCard.addView(chips);
-        LinearLayout.LayoutParams tlp = Ui.matchWrap();
-        tlp.bottomMargin = 0;
-        body.addView(titleCard, tlp);
-        body.addView(footerWithGap(a, "Escríbelo como se lo dirías tú: «la pastilla de la caja azul». Su móvil se lo leerá en voz alta."));
-
-        // Fasting
-        LinearLayout fastCard = Ui.card(a, 0);
-        TextView fastFooter = Ui.footer(a, fastingFooter(r.isFastingAlert));
-        fastCard.addView(Ui.switchRow(a, 0, Ui.ORANGE, "Es en ayunas", null, r.isFastingAlert, (btn, on) -> {
-            r.isFastingAlert = on;
-            fastFooter.setText(fastingFooter(on));
-            if (times != null) times.setFasting(on);
-        }));
-        LinearLayout.LayoutParams flp = Ui.matchWrap();
-        flp.bottomMargin = 0;
-        body.addView(fastCard, flp);
-        LinearLayout.LayoutParams fflp = Ui.matchWrap();
-        fflp.bottomMargin = Ui.dp(a, 18);
-        body.addView(fastFooter, fflp);
-
         // Aids (optional): photo of the box. No voice note on Android (no microphone permission).
-        body.addView(Ui.sectionHeader(a, "Ayudas (opcional)"));
+        body.addView(Ui.sectionHeader(a, "Foto de la pastilla o de la caja"));
         LinearLayout aidsCard = Ui.card(a, 0);
         LinearLayout photoRow = Ui.row(a);
         photoRow.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 16), Ui.dp(a, 10));
@@ -401,8 +353,8 @@ final class RemindersScreen {
             Models.Reminder shown = live != null ? live : r;
             Bitmap img = picked[0] != null ? picked[0] : store.boxPhoto(shown);
             boolean has = img != null || shown.hasBoxPhoto;
-            photoLabel.setText(has ? "Cambiar foto de la caja" : "Foto de la caja");
-            photoRow.setContentDescription(has ? "Cambiar foto de la caja" : "Elegir foto de la caja");
+            photoLabel.setText(has ? "Cambiar foto" : "Añadir foto");
+            photoRow.setContentDescription(has ? "Cambiar foto" : "Añadir foto de la pastilla o de la caja");
             thumb.setImageBitmap(img);
             thumb.setVisibility(img != null ? View.VISIBLE : View.GONE);
             PhotoOutbox.Note note = outbox.note(store, PhotoRules.KIND_REMINDERS, r.id, r.elderId,
@@ -439,12 +391,48 @@ final class RemindersScreen {
         LinearLayout.LayoutParams alp = Ui.matchWrap();
         alp.bottomMargin = 0;
         body.addView(aidsCard, alp);
-        body.addView(footerWithGap(a, "La foto de la caja se envía a su móvil y sale cuando toca tomarla."));
+        body.addView(footerWithGap(a, "La foto es opcional. Se verá en cada aviso de esta medicina cuando se sincronice."));
+
+        // Time: a new medicine can take several at once (one row each), an existing one has its own.
+        final TimesPicker times = isNew ? new TimesPicker(a, r.isFastingAlert) : null;
+        if (times != null) {
+            body.addView(Ui.sectionHeader(a, "Elige una o varias horas"));
+            LinearLayout.LayoutParams tclp = Ui.matchWrap();
+            tclp.bottomMargin = 0;
+            body.addView(times.card, tclp);
+            LinearLayout.LayoutParams tflp = Ui.matchWrap();
+            tflp.bottomMargin = Ui.dp(a, 18);
+            body.addView(times.footer, tflp);
+        } else {
+            body.addView(singleTimeCard(a, r));
+        }
+
+        // What to take
+        LinearLayout titleCard = Ui.card(a, 0);
+        EditText field = Ui.textField(a, "¿Qué tiene que tomar?", r.title,
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        field.setSingleLine(false);
+        field.setMinLines(1);
+        field.setMaxLines(4);
+        field.setGravity(Gravity.TOP | Gravity.START);
+        titleCard.addView(field);
+        titleCard.addView(Ui.divider(a, 16));
+        android.widget.HorizontalScrollView chips = Ui.chipRow(a, SUGGESTIONS, null, s -> {
+            field.setText(s);
+            field.setSelection(field.getText().length());
+        });
+        chips.setPadding(Ui.dp(a, 16), Ui.dp(a, 10), Ui.dp(a, 8), Ui.dp(a, 10));
+        chips.setClipToPadding(false);
+        titleCard.addView(chips);
+        LinearLayout.LayoutParams tlp = Ui.matchWrap();
+        tlp.bottomMargin = 0;
+        body.addView(titleCard, tlp);
+        body.addView(footerWithGap(a, "Escríbelo como se lo dirías tú: «la pastilla de la caja azul». Su móvil se lo leerá en voz alta."));
 
         // Copy (the same medicine at one more time of the day)
         if (!isNew) {
             LinearLayout copyCard = Ui.card(a, 0);
-            copyCard.addView(Ui.listRow(a, Ui.icon(a, R.drawable.ic_add, Ui.ACCENT, 22), "Copiar a otra hora", null,
+            copyCard.addView(Ui.listRow(a, Ui.icon(a, R.drawable.ic_add, Ui.ACCENT, 22), "Añadir otra hora", null,
                     Ui.chevron(a), v -> copyToOtherTime(a, sheet, r, field.getText().toString().trim(), picked[0])));
             LinearLayout.LayoutParams cclp = Ui.matchWrap();
             cclp.bottomMargin = 0;
@@ -452,6 +440,21 @@ final class RemindersScreen {
             body.addView(footerWithGap(a, "Crea otro aviso igual (nombre y foto de la caja) a la hora que elijas, "
                     + "para que suene varias veces al día."));
         }
+
+        // Fasting
+        LinearLayout fastCard = Ui.card(a, 0);
+        TextView fastFooter = Ui.footer(a, fastingFooter(r.isFastingAlert));
+        fastCard.addView(Ui.switchRow(a, 0, Ui.ORANGE, "Es en ayunas", null, r.isFastingAlert, (btn, on) -> {
+            r.isFastingAlert = on;
+            fastFooter.setText(fastingFooter(on));
+            if (times != null) times.setFasting(on);
+        }));
+        LinearLayout.LayoutParams flp = Ui.matchWrap();
+        flp.bottomMargin = 0;
+        body.addView(fastCard, flp);
+        LinearLayout.LayoutParams fflp = Ui.matchWrap();
+        fflp.bottomMargin = Ui.dp(a, 18);
+        body.addView(fastFooter, fflp);
 
         // Delete
         if (!isNew) {
@@ -545,7 +548,7 @@ final class RemindersScreen {
     }
 
     /**
-     * «Copiar a otra hora»: saves the editor's changes to this reminder (when there are any), then
+     * «Añadir otra hora»: saves the editor's changes to this reminder (when there are any), then
      * adds the same medicine at the picked time as a new row with its own copy of the box photo.
      */
     private static void copyToOtherTime(MainActivity a, Ui.Sheet sheet, Models.Reminder r, String title,
@@ -599,7 +602,7 @@ final class RemindersScreen {
     }
 
     /**
-     * «¿A qué horas?» of a new medicine: the meals of MedTimes.MEALS (tap to choose, «Cambiar» for
+     * «Elige una o varias horas» of a new medicine: the meals of MedTimes.MEALS (tap to choose, «Cambiar» for
      * another time) and up to MedTimes.MAX_TIMES in all with «Añadir otra hora». UI state only.
      */
     private static final class TimesPicker {

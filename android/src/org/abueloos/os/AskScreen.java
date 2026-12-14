@@ -48,6 +48,8 @@ final class AskScreen {
     private final Key talk;
     private final LinearLayout rows;
     private final LinearLayout card;
+    private android.widget.ScrollView reading;
+    private int rowSize(){return Ui.usableSizeDp(a)[1]<620?Ui.dp(a,66):Key.Size.HALF_2LINE.heightPx(a);}
     private final LinearLayout weatherRow;
     private final ImageView weatherIcon;
     private final TextView temperature;
@@ -70,7 +72,8 @@ final class AskScreen {
     AskScreen(Activity activity, Host host) {
         this.a = activity;
         this.host = host;
-        LinearLayout content = Ui.screen(a, a.getString(R.string.tile_ask), false);
+        String title=a.getString(R.string.tile_ask);
+        LinearLayout content=Ui.screen(a,title,false);
         int gap = Ui.gapPx(a);
 
         card = new LinearLayout(a);
@@ -112,7 +115,11 @@ final class AskScreen {
         body.setHyphenationFrequency(Layout.HYPHENATION_FREQUENCY_NONE);
         body.setGravity(Gravity.TOP | Gravity.START);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        card.addView(body, blp);
+        if(Ui.usableSizeDp(a)[1]<680){
+            reading=new android.widget.ScrollView(a);reading.setFillViewport(true);
+            body.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP,21);
+            reading.addView(body,new android.widget.ScrollView.LayoutParams(-1,-2));card.addView(reading,blp);
+        }else card.addView(body,blp);
         body.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> v.post(this::paginate));
 
         pageCaption = Ui.text(a, "", Ui.Type.CAPTION, R.color.ink_soft);
@@ -139,15 +146,16 @@ final class AskScreen {
         talk = Ui.key(a, Key.Kind.GO, Key.Size.PRIMARY, R.drawable.ic_mic, a.getString(R.string.ask_talk), null,
                 host::onTalk);
         talk.setSelected(false);
-        content.addView(talk, keyParams(Key.Size.PRIMARY.heightPx(a), gap));
+        content.addView(talk,keyParams(reading==null?Key.Size.PRIMARY.heightPx(a):Ui.dp(a,67),gap));
 
         rows = new LinearLayout(a);
         rows.setOrientation(LinearLayout.VERTICAL);
-        int rowH = Key.Size.HALF_2LINE.heightPx(a);
+        int rowH=rowSize();
         content.addView(rows, keyParams(rowH * 2 + gap, gap));
         fillQuestions();
 
-        content.addView(Ui.buildHomeButton(a), keyParams(Ui.dp(a, 80, 72), gap));
+        if(reading==null)content.addView(Ui.buildHomeButton(a),keyParams(Ui.dp(a,80,72),gap));
+        else content.addView(Lines.button(a,"Inicio",0xff143c5c,()->a.startActivity(new android.content.Intent(a,HomeActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))),keyParams(Ui.dp(a,58),gap));
     }
 
     // --- the card -------------------------------------------------------------------------------
@@ -174,7 +182,7 @@ final class AskScreen {
      */
     void read() {
         if (text.trim().isEmpty()) return;
-        if (inCallOrEndCard(a)) {
+        if(reading!=null||inCallOrEndCard(a)){
             readWhenPaged = false;
             pager.stopReading();
             VoiceSpeaker.speakAmbient(a, text);
@@ -218,17 +226,18 @@ final class AskScreen {
         pages.clear();
         pages.add(text);
         body.setText(text);
-        pager.setVisibility(View.INVISIBLE);
-        pageCaption.setVisibility(View.INVISIBLE);
+        pager.setVisibility(reading==null?View.INVISIBLE:View.GONE);
+        pageCaption.setVisibility(reading==null?View.INVISIBLE:View.GONE);
+        if(reading!=null)reading.scrollTo(0,0);
         Ui.setDescription(card, answer ? a.getString(R.string.ask_kicker) + ". " + text : text);
         body.requestLayout(); // the layout listener pages the new text with the final box
     }
 
     /** Cuts the text into pages of as many lines as the body box holds (same breaking as the view). */
     private void paginate() {
-        if (a.isFinishing()) return;
+        if (a.isFinishing()||reading!=null) return;
         int w = body.getWidth() - body.getPaddingLeft() - body.getPaddingRight();
-        int h = body.getHeight() - body.getPaddingTop() - body.getPaddingBottom();
+        int h = body.getHeight() - body.getCompoundPaddingTop() - body.getCompoundPaddingBottom();
         if (w <= 0 || h <= 0) return;
         if (w == pagedWidth && h == pagedHeight && pagedVersion == textVersion) return;
         pagedWidth = w;
@@ -299,6 +308,13 @@ final class AskScreen {
         thinking = false;
         talk.setAvailable();
         talk.setSelected(on);
+        body.setGravity(on?Gravity.CENTER:Gravity.TOP|Gravity.START);
+        body.setCompoundDrawables(null,on&&Ui.usableSizeDp(a)[1]>700?Ui.icon(a,R.drawable.ic_mic,R.color.action_go,62):null,null,null);
+        body.setCompoundDrawablePadding(Ui.dp(a,8));
+        talk.setLabel(on?"Terminar de hablar":"Toca y habla");
+        talk.setLabelSize(27,17);
+        talk.setIcon(on?R.drawable.ic_stop:R.drawable.ic_mic);
+        Ui.setDescription(talk,on?"Terminar de hablar":"Toca y habla");
     }
 
     /** True while an answer is on its way (the question keys only say «Pensando…»). */
@@ -320,6 +336,7 @@ final class AskScreen {
     // --- the two rows -----------------------------------------------------------------------------
 
     /** The four question keys. */
+    View panel(){return card;}
     void showQuestions() {
         swapRows(this::fillQuestions);
     }
@@ -418,6 +435,9 @@ final class AskScreen {
     private void addRow(View left, View right) {
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        for(View button:new View[]{left,right})if(button instanceof android.widget.Button){
+            TextView t=(TextView)button;t.setPadding(8,4,8,4);t.setMaxLines(2);t.setAutoSizeTextTypeUniformWithConfiguration(16,22,1,1);
+        }
         row.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         if (right != null) {
             LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
@@ -425,7 +445,7 @@ final class AskScreen {
             row.addView(right, rp);
         }
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                Key.Size.HALF_2LINE.heightPx(a));
+                rowSize());
         if (rows.getChildCount() > 0) lp.topMargin = Ui.gapPx(a);
         rows.addView(row, lp);
     }

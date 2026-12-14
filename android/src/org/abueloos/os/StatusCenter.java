@@ -12,6 +12,11 @@ import android.telecom.TelecomManager;
  * title-bar takeover. Battery thresholds live only here.
  */
 public final class StatusCenter {
+    static boolean privateLock(Context c) {
+        android.app.KeyguardManager k=c.getSystemService(android.app.KeyguardManager.class);
+        return k==null || (k.isKeyguardSecure() && (k.isKeyguardLocked() || k.isDeviceLocked()));
+    }
+
     /** Broadcast (package-local) whenever a call, notice or maintenance state changes. */
     public static final String ACTION_CHANGED = "org.abueloos.os.STATUS_CHANGED";
 

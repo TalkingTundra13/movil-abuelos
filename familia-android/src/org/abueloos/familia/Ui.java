@@ -518,17 +518,24 @@ final class Ui {
 
     /** Small stat tile: icon, value, caption on a light tint (status hero). Use weight1() in a row. */
     static LinearLayout statTile(Context c, int iconRes, String value, String caption, int tint) {
-        LinearLayout l = vertical(c);
-        l.setPadding(dp(c, 12), dp(c, 12), dp(c, 12), dp(c, 12));
+        android.content.res.Configuration config=c.getResources().getConfiguration();
+        boolean compact=config.screenWidthDp<400*config.fontScale;
+        LinearLayout l = compact?row(c):vertical(c);
+        l.setPadding(dp(c, 10), dp(c, 8), dp(c, 10), dp(c, 8));
         l.setBackground(rounded(withAlpha(tint, 0.10f), dp(c, 14)));
+        if(compact){
+            l.addView(icon(c, iconRes, tint, 22));
+            l.addView(hspace(c,10));
+            l.addView(text(c,caption+" · "+value,16,TEXT,true),weight1());
+            return l;
+        }
         l.addView(icon(c, iconRes, tint, 22));
         TextView v = text(c, value, 16, TEXT, true);
-        v.setSingleLine(true);
-        v.setEllipsize(TextUtils.TruncateAt.END);
+
         v.setPadding(0, dp(c, 6), 0, 0);
         l.addView(v);
         TextView cap = caption(c, caption);
-        cap.setSingleLine(true);
+
         l.addView(cap);
         return l;
     }

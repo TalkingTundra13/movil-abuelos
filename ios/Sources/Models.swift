@@ -633,7 +633,7 @@ final class FamilyStore: ObservableObject {
         deleteRemote("elder_reminders", rows: removed.filter { !$0.isSample }.map(\.id),
                      what: removed.count == 1 ? "Aviso \(MedTimes.ofTimes([removed[0].timeHm])) quitado" : "Avisos quitados",
                      elder: name(of: elderId),
-                     lastOneWarning: lastOne ? "Ojo: su móvil seguirá avisando hasta que añadas otra medicina." : nil)
+                     lastOneWarning: lastOne ? "El último aviso se quitará de su móvil cuando se sincronice." : nil)
     }
 
     func voiceURL(for reminder: ElderReminder) -> URL? {

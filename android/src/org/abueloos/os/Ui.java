@@ -74,11 +74,11 @@ public final class Ui {
     // --- key geometry (dp) ---
     /** Key shadow. 0 = flat with the lip only; 4 = the raised variant for the elder test. */
     public static final float KEY_ELEVATION_DP = 0f;
-    public static final float LIP_DP = 6f;
+    public static final float LIP_DP = 4f;
     public static final float LIP_PRESSED_DP = 2f;
-    public static final float EDGE_DP = 3f;
+    public static final float EDGE_DP = 2f;
     public static final float SELECTED_EDGE_DP = 5f;
-    public static final float RADIUS_KEY_DP = 24f;
+    public static final float RADIUS_KEY_DP = 20f;
     public static final float RADIUS_PILL_DP = 16f;
     /** Nothing tappable on an elder screen may be smaller than this. */
     public static final int MIN_TOUCH_DP = 64;
@@ -514,7 +514,12 @@ public final class Ui {
         clp.topMargin = gapPx(a);
         column.addView(content, clp);
 
-        root.addView(column, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        View body=column;
+        if(usableSizeDp(a)[1]<470){
+            android.widget.ScrollView scroll=new android.widget.ScrollView(a);
+            scroll.setFillViewport(true);column.setMinimumHeight(dp(a,540));scroll.addView(column);body=scroll;
+        }
+        root.addView(body, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         a.setContentView(root);
         systemBars(a, dark);

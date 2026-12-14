@@ -72,6 +72,7 @@ public final class TitleBar extends LinearLayout {
         int ink = night ? R.color.on_night : R.color.ink;
         title = Ui.autoText(a, titleText, Ui.Type.TITLE, ink, 1);
         title.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        if(Ui.isTiny(a))title.setAutoSizeTextTypeUniformWithConfiguration(16,26,1,1);
         subtitle = Ui.text(a, "", Ui.Type.MICRO, night ? R.color.night_accent : R.color.ink_soft);
         subtitle.setMaxLines(1);
         subtitle.setVisibility(GONE);
@@ -107,12 +108,12 @@ public final class TitleBar extends LinearLayout {
         time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.textPx(a, Ui.isCompact(a) ? 24 : 26, false));
         time.setMaxLines(1);
         dayPart = Ui.text(a, "", Ui.Type.MICRO, night ? R.color.night_accent : R.color.ink_soft);
-        dayPart.setMaxLines(1);
+        dayPart.setMaxLines(1);if(Ui.isTiny(a))dayPart.setVisibility(GONE);
         clockColumn.addView(time, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         clockColumn.addView(dayPart, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         right.addView(clockColumn, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         Ui.onRakuTap(right, this::speakWhereAndWhen);
-        addView(right, new LayoutParams(Ui.dp(a, RIGHT_BLOCK_DP), LayoutParams.MATCH_PARENT));
+        addView(right, new LayoutParams(Ui.dp(a,Ui.isTiny(a)?116:RIGHT_BLOCK_DP), LayoutParams.MATCH_PARENT));
 
         refresh(null);
     }

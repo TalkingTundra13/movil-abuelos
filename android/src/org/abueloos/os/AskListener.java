@@ -20,7 +20,11 @@ import java.util.List;
  */
 final class AskListener {
     /** How a listening turn ended. */
+    interface Session { void finish(); void cancel(); }
+    private Session local;
     interface Callback {
+        default void ready(){}
+        default void processing(){}
         void onPartial(String text);
 
         /** The recognizer's guesses, best first (never empty). */
@@ -95,6 +99,7 @@ final class AskListener {
         preferOffline = true;
         lastError = 0;
         languageMissing = false;
+        if(local!=null){listening=true;MicBusy.on(this);return true;}
         boolean preferDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
                 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context);
         return begin(preferDevice);
@@ -141,11 +146,13 @@ final class AskListener {
 
     /** Ends the turn now and keeps what was heard (the «YA TERMINÉ» button). */
     void finish() {
+        if(local!=null)local.finish();
         if (recognizer != null && listening) recognizer.stopListening();
     }
 
     /** Stops without an answer and frees the recognizer. */
     void destroy() {
+        if(local!=null){local.cancel();local=null;}
         listening = false;
         MicBusy.off(this);
         if (recognizer == null) return;
@@ -166,11 +173,11 @@ final class AskListener {
     }
 
     private final class Turn implements RecognitionListener {
-        @Override public void onReadyForSpeech(Bundle params) {}
+        @Override public void onReadyForSpeech(Bundle params) {if(listening)callback.ready();}
         @Override public void onBeginningOfSpeech() {}
         @Override public void onRmsChanged(float rmsdB) {}
         @Override public void onBufferReceived(byte[] buffer) {}
-        @Override public void onEndOfSpeech() {}
+        @Override public void onEndOfSpeech() {if(listening)callback.processing();}
         @Override public void onEvent(int eventType, Bundle params) {}
 
         @Override

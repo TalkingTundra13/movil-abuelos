@@ -85,7 +85,8 @@ public class HomeActivity extends Activity {
     };
 
     private GuardedRoot root;
-    private LinearLayout column;
+    private View column;
+    private boolean featured;
     private Header header;
     private FrameLayout slotBox;
     private View splash;
@@ -141,13 +142,17 @@ public class HomeActivity extends Activity {
         }
     }
 
+
+    private final Runnable listenVideo = () -> {CallBell.front=new java.lang.ref.WeakReference<>(this); CallBell.ensure(this);};
+
     @Override
     protected void onResume() {
         super.onResume();
+        handler.postDelayed(listenVideo, 1200L);
         syncKioskLockState();
         handler.postDelayed(ensureLocked, 450L);
         // Page 2 left alone for 60 s (screen off, or another screen) wakes on page 1.
-        boolean pageExpired = page == PAGE_MORE && pausedAt > 0
+        boolean pageExpired = page >= PAGE_MORE && pausedAt > 0
                 && SystemClock.elapsedRealtime() - pausedAt >= PAGE2_IDLE_MS;
         if (pageExpired) page = PAGE_FIRST;
         if (pageExpired || !contentKey().equals(shownContentKey) || !configKey().equals(shownConfig)) {
@@ -175,7 +180,7 @@ public class HomeActivity extends Activity {
         AbueloInCallService.addListener(refreshFromCall);
         handler.removeCallbacks(liveSyncTick);
         handler.postDelayed(liveSyncTick, 1500L);
-        if (page == PAGE_MORE) restartPageTimer();
+        if (page >= PAGE_MORE) restartPageTimer();
         maybeSayRadioIsOn();
     }
 
@@ -190,6 +195,8 @@ public class HomeActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        handler.removeCallbacks(listenVideo);
+        CallBell.front.clear();
         pausedAt = SystemClock.elapsedRealtime();
         try {
             unregisterReceiver(systemEvents);
@@ -224,18 +231,23 @@ public class HomeActivity extends Activity {
     }
 
     /** Back: closes a sheet, or page 2 goes back to page 1. On page 1 it does nothing (kiosk root). */
+    void wakeHome(){if(!isFinishing()&&hasWindowFocus()&&page!=PAGE_FIRST)showPage(PAGE_FIRST);}
+    @Override public boolean onKeyDown(int code,android.view.KeyEvent e){
+        if(code==android.view.KeyEvent.KEYCODE_CALL&&e.getRepeatCount()==0){launchTile(tiles().get("phone"));return true;}
+        return super.onKeyDown(code,e);
+    }
     private void onBackAction() {
         Sheet sheet = Sheet.showing(this);
         if (sheet != null) {
             sheet.dismiss();
             return;
         }
-        if (page == PAGE_MORE) showPage(PAGE_FIRST);
+        if (page >= PAGE_MORE) showPage(page - 1);
     }
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (page == PAGE_MORE && ev.getActionMasked() == MotionEvent.ACTION_DOWN) restartPageTimer();
+        if (page >= PAGE_MORE && ev.getActionMasked() == MotionEvent.ACTION_DOWN) restartPageTimer();
         return super.dispatchTouchEvent(ev);
     }
 
@@ -265,7 +277,7 @@ public class HomeActivity extends Activity {
 
         Map<String, Tile> tiles = tiles();
         List<List<String>> pages = Tile.pages(tileKeys(tiles));
-        if (page == PAGE_MORE && pages.size() < 2) page = PAGE_FIRST;
+        if (page >= pages.size()) page = PAGE_FIRST;
         boolean radioOnSecondPage = pages.size() > 1 && pages.get(1).contains("radio");
 
         LinearLayout grid = new LinearLayout(this);
@@ -276,7 +288,7 @@ public class HomeActivity extends Activity {
                     Header.heightPx(this)));
             slotBox = new FrameLayout(this);
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    Ui.dp(this, SLOT_DP, SLOT_COMPACT_DP));
+                    Ui.dp(this, SLOT_DP, featured&&Ui.usableSizeDp(this)[1]<620?102:SLOT_COMPACT_DP));
             slp.topMargin = gap;
             col.addView(slotBox, slp);
             col.addView(grid, weighted(gap));
@@ -287,7 +299,7 @@ public class HomeActivity extends Activity {
             TitleBar bar = new TitleBar(this, getString(R.string.home_more_title), false);
             col.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, TitleBar.heightPx(this)));
             col.addView(grid, weighted(gap));
-            fillGrid(grid, pages.get(1), tiles, false);
+            fillGrid(grid, pages.get(page), tiles, false);
             LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     Ui.dp(this, 80, 72));
             hlp.topMargin = gap;
@@ -296,7 +308,13 @@ public class HomeActivity extends Activity {
 
         if (column != null) root.removeView(column);
         column = col;
-        root.addView(col, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        if(Ui.usableSizeDp(this)[1]<(featured?480:545)){
+            android.widget.ScrollView sc=new android.widget.ScrollView(this);
+            sc.setFillViewport(true);
+            col.setMinimumHeight(Ui.dp(this,page==0?featured?495:584:500));
+            sc.addView(col);column=sc;
+        }
+        root.addView(column, 0, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
         root.requestApplyInsets();
         shownSlotKey = null;
@@ -319,7 +337,7 @@ public class HomeActivity extends Activity {
     private void fillGrid(LinearLayout grid, List<String> keys, Map<String, Tile> tiles, boolean radioOnSecondPage) {
         int gap = Ui.gapPx(this);
         boolean radioOn = RadioActivity.isOn();
-        int rows = Tile.PAGE_CELLS / Tile.COLUMNS;
+        int rows = featured && page==0 ? 2 : Tile.PAGE_CELLS / Tile.COLUMNS;
         for (int r = 0; r < rows; r++) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -335,6 +353,13 @@ public class HomeActivity extends Activity {
                     continue;
                 }
                 String key = keys.get(i);
+                if("video".equals(key)){
+                    TextView video=Lines.button(this,"Ver a mi familia",0xff16506a,()->{if(takeLaunchSlot())Lines.open(this);});
+                    video.setCompoundDrawables(null,Ui.icon(this,R.drawable.ic_family_restroom,R.color.on_action,38),null,null);
+                    video.setContentDescription("Videollamadas con mi familia");
+                    video.setAutoSizeTextTypeUniformWithConfiguration(16,24,1,1);
+                    row.addView(video,lp);continue;
+                }
                 Tile tile = Tile.KEY_MORE.equals(key) ? Tile.more() : tiles.get(key);
                 if (tile == null) {
                     row.addView(new Space(this), lp);
@@ -361,6 +386,8 @@ public class HomeActivity extends Activity {
     /** Everything the page draws from settings: faces, tiles and the radio chip. */
     private String contentKey() {
         StringBuilder k = new StringBuilder();
+        for(Lines.Line l:Lines.all(this))k.append(l.id).append(l.name).append(l.contact).append(Lines.prefs(this).getString("symbol."+l.id,"")).append(new java.io.File(getFilesDir(),l.id+".jpg").lastModified());
+        k.append(AbueloStore.isTileEnabled(this, "plain_labels", false));
         for (AbueloStore.ContactItem it : AbueloStore.faceContacts(this)) {
             k.append(it.id).append('|').append(it.name).append('|').append(it.phone)
                     .append('|').append(it.photoPath).append('|').append(it.avatarIndex).append(';');
@@ -377,7 +404,7 @@ public class HomeActivity extends Activity {
         if (page == p) return;
         page = p;
         buildFrame();
-        if (p == PAGE_MORE) {
+        if (p >= PAGE_MORE) {
             VoiceSpeaker.speak(this, getString(R.string.home_more_spoken));
             restartPageTimer();
         }
@@ -390,7 +417,7 @@ public class HomeActivity extends Activity {
 
     /** 60 s without a touch on page 2: back to page 1 (not while a sheet is up). */
     private void onPageIdle() {
-        if (page != PAGE_MORE) return;
+        if (page < PAGE_MORE) return;
         if (Sheet.showing(this) != null) {
             restartPageTimer();
             return;
@@ -689,7 +716,7 @@ public class HomeActivity extends Activity {
     }
 
     /** A white key: number badge (top-left), round photo with the green handset badge, the name. */
-    private View faceKey(AbueloStore.ContactItem c, int number) {
+    View faceKey(AbueloStore.ContactItem c, int number) {
         boolean compact = Ui.isCompact(this);
         int avatarDp = compact ? 56 : 64;
         int handsetDp = compact ? 24 : 32;
@@ -790,7 +817,7 @@ public class HomeActivity extends Activity {
     private void launchTile(Tile tile) {
         long now = SystemClock.elapsedRealtime();
         if (now - lastLaunchAt < Ui.HOME_LAUNCH_DEBOUNCE_MS) return;
-        if (Tile.KEY_MORE.equals(tile.key)) { lastLaunchAt = now; showPage(PAGE_MORE); return; }
+        if (Tile.KEY_MORE.equals(tile.key)) { lastLaunchAt = now; showPage(page + 1); return; }
         if ("sos".equals(tile.key)) { lastLaunchAt = now; startUrgent(); return; }
 
         // Anti-vishing shield: the bank never opens during a phone call, on either page.
@@ -965,7 +992,7 @@ public class HomeActivity extends Activity {
                 } catch (RuntimeException ignored) {}
             }
         } else {
-            if (state == ActivityManager.LOCK_TASK_MODE_NONE) {
+            if (state == ActivityManager.LOCK_TASK_MODE_NONE && km!=null && !km.isKeyguardLocked()) {
                 try {
                     startLockTask();
                 } catch (RuntimeException e) {

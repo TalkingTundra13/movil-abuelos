@@ -5,8 +5,8 @@
      WhatsApp-Ghost Photo Viewer, and Device Owner Guardian. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.abueloos.os"
-    android:versionCode="2"
-    android:versionName="2.0">
+    android:versionCode="7"
+    android:versionName="3.4">
 
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="36" />
 
@@ -103,7 +103,6 @@
         <activity
             android:name=".HomeActivity"
             android:exported="true"
-            android:showWhenLocked="true"
             android:launchMode="singleTask"
             android:clearTaskOnLaunch="true"
             android:stateNotNeeded="true"
@@ -124,7 +123,6 @@
         <activity
             android:name=".DialerActivity"
             android:exported="true"
-            android:showWhenLocked="true"
             android:screenOrientation="portrait"
             android:excludeFromRecents="true">
             <intent-filter>
@@ -150,7 +148,6 @@
             android:name=".InCallActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:excludeFromRecents="true"
             android:screenOrientation="portrait" />
@@ -160,7 +157,6 @@
             android:name=".ReminderActivity"
             android:exported="false"
             android:launchMode="singleTop"
-            android:showWhenLocked="true"
             android:turnScreenOn="true"
             android:excludeFromRecents="true"
             android:screenOrientation="portrait" />
@@ -169,7 +165,6 @@
         <activity
             android:name=".PhotosActivity"
             android:exported="false"
-            android:showWhenLocked="true"
             android:excludeFromRecents="true"
             android:screenOrientation="portrait" />
 
@@ -177,7 +172,6 @@
         <activity
             android:name=".SimpleCameraActivity"
             android:exported="false"
-            android:showWhenLocked="true"
             android:excludeFromRecents="true"
             android:screenOrientation="portrait" />
 
@@ -185,7 +179,6 @@
         <activity
             android:name=".RadioActivity"
             android:exported="false"
-            android:showWhenLocked="true"
             android:excludeFromRecents="true"
             android:screenOrientation="portrait" />
 
@@ -193,7 +186,6 @@
         <activity
             android:name=".FamilyActivity"
             android:exported="false"
-            android:showWhenLocked="true"
             android:excludeFromRecents="true"
             android:screenOrientation="portrait"
             android:label="@string/family_title" />
@@ -202,7 +194,6 @@
         <activity
             android:name=".NoticeActivity"
             android:exported="false"
-            android:showWhenLocked="true"
             android:excludeFromRecents="true"
             android:screenOrientation="portrait" />
 
@@ -210,7 +201,6 @@
         <activity
             android:name=".WebButtonActivity"
             android:exported="false"
-            android:showWhenLocked="true"
             android:excludeFromRecents="true"
             android:screenOrientation="portrait"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
@@ -245,7 +235,6 @@
         <activity
             android:name=".AskActivity"
             android:exported="false"
-            android:showWhenLocked="true"
             android:excludeFromRecents="true"
             android:launchMode="singleTop"
             android:screenOrientation="portrait" />
@@ -354,5 +343,19 @@
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
+        <activity android:name=".RingScreen" android:exported="false" android:showWhenLocked="true" android:turnScreenOn="true" android:launchMode="singleTop" android:configChanges="orientation|screenSize|keyboardHidden" />
+        <activity android:name=".LinesActivity" android:exported="false" android:directBootAware="false" />
+        <service android:name=".CallBell" android:exported="false" android:directBootAware="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Receive encrypted incoming family video calls until the user pauses availability" />
+        </service>
+        <receiver android:name=".CallBell$Decline" android:exported="false" />
+        <receiver android:name=".CallBell$Boot" android:exported="false" android:directBootAware="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <activity android:name=".VideoActivity" android:directBootAware="false" android:exported="false"
+            android:screenOrientation="portrait" android:configChanges="orientation|screenSize|keyboardHidden" />
     </application>
 </manifest>

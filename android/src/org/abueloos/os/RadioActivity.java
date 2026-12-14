@@ -1,4 +1,5 @@
 package org.abueloos.os;
+import android.content.Intent;
 
 import android.app.Activity;
 import android.content.Context;
@@ -297,11 +298,12 @@ public final class RadioActivity extends Activity {
         appContext = getApplicationContext();
         LinearLayout content = Ui.screen(this, R.string.radio_title, false);
         Ui.onBack(this, this::finish); // D24: the same back on every Android version
-        int gap = Ui.gapPx(this);
+        boolean mini=Ui.usableSizeDp(this)[1]<600;
+        int gap = mini?Ui.dp(this,5):Ui.gapPx(this);
 
         statusLine = new StatusLine(this);
         content.addView(statusLine, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, StatusLine.heightPx(this)));
+                LinearLayout.LayoutParams.MATCH_PARENT, (mini?Ui.dp(this,62):StatusLine.heightPx(this))));
 
         // The cards share what the fixed rows leave: 120 | 96 dp on the reference sizes.
         LinearLayout stationsBox = new LinearLayout(this);
@@ -319,14 +321,17 @@ public final class RadioActivity extends Activity {
         stopKey = Ui.key(this, Key.Kind.STOP, Key.Size.SLOT_B, R.drawable.ic_stop,
                 getString(R.string.radio_stop), null, this::onStopPressed);
         LinearLayout.LayoutParams klp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, Key.Size.SLOT_B.heightPx(this));
+                LinearLayout.LayoutParams.MATCH_PARENT, mini?Ui.dp(this,60):Key.Size.SLOT_B.heightPx(this));
         klp.topMargin = gap;
         content.addView(stopKey, klp);
 
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         hlp.topMargin = gap;
-        content.addView(Ui.buildHomeButton(this), hlp);
+        if(mini){
+            hlp.height=Ui.dp(this,56);
+            content.addView(Lines.button(this,"Inicio",0xff143c5c,()->startActivity(new Intent(this,HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP))),hlp);
+        }else content.addView(Ui.buildHomeButton(this), hlp);
 
         // Nothing playing or on its way: start from the invitation, not an old failure.
         if (!isOn()) {
@@ -358,7 +363,8 @@ public final class RadioActivity extends Activity {
         LinearLayout.LayoutParams llp = tiny
                 ? new LinearLayout.LayoutParams(Ui.dp(this, TINY_LOGO_W_DP), Ui.dp(this, TINY_LOGO_H_DP))
                 : new LinearLayout.LayoutParams(Ui.dp(this, 96, 80), Ui.dp(this, 72, 64));
-        card.addView(logo, llp);
+        if(Ui.usableSizeDp(this)[1]<600){llp.width=Ui.dp(this,48);llp.height=Ui.dp(this,36);}
+        card.addView(logo,llp);
 
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);

@@ -121,9 +121,9 @@ final class RemoteStore {
     /**
      * Remembers an id with its issued_at. An id is kept while its order could still pass the
      * freshness check (RemoteSigning.MAX_AGE_MS, plus a margin), so a row moved back to pending
-     * can never run twice; MAX_EXECUTED_IDS only bounds storage, oldest first.
+     * can never run twice; MAX_EXECUTED_IDS bounds storage without evicting valid ids.
      */
-    static void markExecuted(Context c, String id, long issuedAtMs) {
+    static boolean markExecuted(Context c, String id, long issuedAtMs) {
         synchronized (LOCK) {
             JSONObject all = executed(c);
             long now = System.currentTimeMillis();
@@ -135,16 +135,16 @@ final class RemoteStore {
                 if (all.optLong(k, now) >= forgetBefore) keep.add(k);
             }
             Collections.sort(keep, (a, b) -> Long.compare(all.optLong(a, now), all.optLong(b, now)));
-            while (keep.size() >= MAX_EXECUTED_IDS) keep.remove(0);
+            if (keep.size() >= MAX_EXECUTED_IDS || all.has(id)) return false;
             JSONObject out = new JSONObject();
             try {
                 for (String k : keep) out.put(k, all.optLong(k, now));
                 // A future issued_at (allowed clock skew) is simply kept longer.
                 out.put(id, Math.max(issuedAtMs, forgetBefore + 1));
             } catch (JSONException e) {
-                return;
+                return false;
             }
-            prefs(c).edit().putString("executed_at", out.toString()).commit();
+            return prefs(c).edit().putString("executed_at", out.toString()).commit();
         }
     }
 

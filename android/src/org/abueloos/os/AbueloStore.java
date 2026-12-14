@@ -115,6 +115,14 @@ public final class AbueloStore {
         return storage.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    static boolean directWake(Context c) {
+        return prefs(c).getBoolean("direct_wake",true);
+    }
+
+    static boolean saveDirectWake(Context c,boolean on) {
+        return prefs(c).edit().putBoolean("direct_wake",on).commit();
+    }
+
     public static String elderName(Context c) {
         return prefs(c).getString("elder_name", "Abuelo");
     }

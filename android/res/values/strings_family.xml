@@ -90,4 +90,9 @@
     <string name="family_release_confirm">Quitar la protección</string>
     <string name="family_release_done">Protección quitada. Este móvil ya no es Device Owner.</string>
     <string name="family_release_failed">No se ha podido quitar la protección.</string>
+    <string name="tile_youtube">YOUTUBE</string>
+    <string name="tile_maps">MAPAS</string>
+    <string name="family_toggle_youtube">YOUTUBE en Más cosas</string>
+    <string name="family_toggle_maps">MAPAS en Más cosas</string>
+    <string name="family_plain_labels">Inicio con pictogramas y minúsculas</string>
 </resources>

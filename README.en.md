@@ -9,6 +9,12 @@
   <img src="docs/banner.png" alt="AbueloOS: a phone your grandparents can actually use. Android for them, iPhone or Android for the family. Free and open source." width="100%">
 </p>
 
+**[AbueloOS 3.4 · Install or update via USB](https://htsecurity.github.io/abueloos-instalador/)**
+
+Choose **Keep your data** to install or update without a factory reset. The installer only installs AbueloOS. Install Familia on the other phone.
+
+[AbueloOS 3.4 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/AbueloOS-3.4.apk) · [Familia 2.2 APK](https://github.com/htsecurity/movil-abuelos/releases/download/v3.4.0/Familia-2.2.apk) · [v3.4.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v3.4.0)
+
 <p align="center">
   <a href="https://github.com/htsecurity/movil-abuelos/stargazers"><img alt="Stars" src="https://img.shields.io/github/stars/htsecurity/movil-abuelos?style=flat&amp;label=stars&amp;logo=github"></a>
   <a href="https://github.com/htsecurity/movil-abuelos/releases/latest"><img alt="Latest version" src="docs/badges/version.svg"></a>
@@ -40,7 +46,7 @@ AbueloOS Familia (iPhone or Android) lets children and grandchildren see how the
 The words on their phone and in both family apps are in Spanish. This page is the English guide. Built by two brothers, and free (MIT).
 
 **Don't know how to program?** Ask an AI to install it for free: [watch the video tutorial (5:39)](https://youtu.be/6awlkdtrnnU)
-or [follow the step-by-step guide](#install-abueloos-for-free-by-asking-an-ai). What's new in this version: [v0.2.0](https://github.com/htsecurity/movil-abuelos/releases/tag/v0.2.0). That release does not include an APK. The run this page describes was on an emulator.
+or [follow the step-by-step guide](#install-abueloos-for-free-by-asking-an-ai).
 
 **Want it ready to hand over?** If you would rather not set it up yourself, join the
 [waitlist for a phone we prepare](https://htsecurity.github.io/movil-abuelos/#lista). The form is not open yet:
@@ -93,7 +99,7 @@ and sends it to the phone over the cable. You prepare the phone and you allow ea
 **On video:** [the full tutorial, step by step (5:39)](https://youtu.be/6awlkdtrnnU) or
 [the short version (59 s)](https://youtube.com/shorts/R6EomOn8PAM).
 
-> ⚠️ **Everything on the phone is erased.** To install AbueloOS, the phone has to be factory-reset
+> ⚠️ **Everything on the phone is erased.** For full protection with this guide, the phone has to be factory-reset
 > and have no Google account. First, save the photos, the contacts, and anything you want to keep.
 
 > **What we tested.** On 9 December 2026, after several tries, we did the run this page describes. We used

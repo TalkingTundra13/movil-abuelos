@@ -13,6 +13,7 @@ struct StatusTab: View {
                 if !store.hasLiveData {
                     DemoNotice(showCloud: $showCloud)
                 }
+                CallCard(elder: elder).id("family.call.card")
                 ForEach(store.alerts(for: elder.id)) { alert in
                     AlertCard(alert: alert)
                 }
@@ -20,7 +21,6 @@ struct StatusTab: View {
                 LocationCard(elder: elder, zones: store.geofences(for: elder.id),
                              demo: !store.isCloudConfigured && elder.telemetryIsSample,
                              cloudAnswering: store.hasLiveData)
-                CallCard(elder: elder)
                 ExpiredNoticesCard(elder: elder)
                 AlbumCard(elder: elder)
                 QuietPlacesCard(elder: elder, zones: store.geofences(for: elder.id), adding: $addingPlace)
@@ -77,17 +77,23 @@ struct DemoNotice: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "testtube.2")
                 .font(.title2)
-                .foregroundStyle(.orange)
+                .foregroundStyle(Brand.radioWarm)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
                 Text("Modo prueba").font(.headline)
                 Text(message)
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Conectar la nube") { showCloud = true }
-                    .font(.footnote.weight(.semibold))
-                    .buttonStyle(.bordered)
-                    .tint(.orange)
+                Button { showCloud = true } label: {
+                    Text("Conectar la nube")
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Brand.photosBlue)
+                .foregroundStyle(.white)
             }
         }
         .padding(16)
@@ -100,7 +106,7 @@ struct DemoNotice: View {
         case .failed(let why):
             return "La nube no responde bien: \(why) Lo que cambies se guarda en este iPhone."
         default:
-            return "Batería, ubicación y medicinas son de ejemplo. Lo que cambies se guarda en este iPhone y llegará a los móviles cuando conectes la nube."
+            return "Estás viendo datos de ejemplo. Conecta la nube de tu familia para ver su móvil."
         }
     }
 }
@@ -253,24 +259,34 @@ struct CallCard: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
+        let destination = FamilyPhone.url(for: elder.phone)
         Card {
-            Button {
-                let digits = elder.phone.filter { $0.isNumber || $0 == "+" }
-                if let url = URL(string: "tel:\(digits)") { openURL(url) }
-            } label: {
-                Label("Llamar a \(elder.name)", systemImage: "phone.fill")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
+            if let destination {
+                Button {
+                    guard store.currentElder.id == elder.id,
+                          FamilyPhone.url(for: store.currentElder.phone) == destination else {
+                        store.showToast("El móvil ha cambiado. Revisa el nombre y el número.", kind: .warning)
+                        return
+                    }
+                    openURL(destination) { accepted in
+                        if !accepted { store.showToast("No se pudo abrir Teléfono. Revisa el número.", kind: .warning) }
+                    }
+                } label: {
+                    Label("Llamar a \(elder.name)", systemImage: "phone.fill")
+                        .font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Brand.callGreen)
+                .foregroundStyle(.white)
             }
-            .buttonStyle(.borderedProminent)
-            .tint(Brand.callGreen)
-            .disabled(elder.phone.isEmpty)
 
-            if elder.phone.isEmpty {
-                Text("Añade su número en «Su móvil» para llamarle desde aquí.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+            if destination == nil {
+                Label(elder.phone.isEmpty ? "Añade su número en «Su móvil» para llamarle por teléfono."
+                      : "Revisa su número en «Su móvil» antes de llamar.", systemImage: "phone")
+                    .font(.subheadline)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

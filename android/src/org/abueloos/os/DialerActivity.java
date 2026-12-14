@@ -208,7 +208,19 @@ public final class DialerActivity extends Activity {
 
         Key dial = Ui.key(this, Key.Kind.NEUTRAL, Key.Size.SECONDARY, R.drawable.ic_dialpad,
                 getString(R.string.dialer_dial_number), null, this::openKeypad);
-        content.addView(dial, rowParams(Key.Size.SECONDARY.heightPx(this), gap));
+        if (Lines.all(this).isEmpty() && (RemoteStore.pairingCode(this).isEmpty() || AbueloStore.supabaseUrl(this).isEmpty())) {
+            content.addView(dial, rowParams(Key.Size.SECONDARY.heightPx(this), gap));
+        } else {
+            LinearLayout actions = new LinearLayout(this);
+            dial.setLabel("MARCAR");
+            actions.addView(dial,new LinearLayout.LayoutParams(0,-1,1));
+            Key video = Ui.key(this,Key.Kind.OPEN,Key.Size.SECONDARY,0,"VIDEOLLAMADA",null,
+                    () -> Lines.open(this));
+            video.setLabelSize(22f,15f);
+            LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(0,-1,1.35f);
+            vp.setMarginStart(gap);actions.addView(video,vp);
+            content.addView(actions,rowParams(Key.Size.SECONDARY.heightPx(this),gap));
+        }
         content.addView(Ui.buildHomeButton(this), rowParams(LinearLayout.LayoutParams.WRAP_CONTENT, gap));
         fillPage();
     }

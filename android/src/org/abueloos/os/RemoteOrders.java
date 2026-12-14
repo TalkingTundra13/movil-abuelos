@@ -159,7 +159,7 @@ final class RemoteOrders {
     private static JSONObject claim(Context c, String id) {
         if (id == null || id.isEmpty()) return null;
         CloudApi.Response r = CloudApi.rest(c, "PATCH",
-                "elder_commands?id=eq." + CloudApi.enc(id) + "&status=eq.pending",
+                "elder_commands?elder_id=eq." + CloudApi.enc(AbueloStore.elderId(c)) + "&id=eq." + CloudApi.enc(id) + "&status=eq.pending",
                 "{\"status\":\"running\"}", "return=representation");
         if (!r.ok()) return null;
         try {
@@ -174,7 +174,7 @@ final class RemoteOrders {
     private static boolean report(Context c, String id, RemoteOrder.Outcome out) {
         try {
             JSONObject body = new JSONObject().put("status", out.status).put("result", out.result);
-            CloudApi.Response r = CloudApi.rest(c, "PATCH", "elder_commands?id=eq." + CloudApi.enc(id)
+            CloudApi.Response r = CloudApi.rest(c, "PATCH", "elder_commands?elder_id=eq." + CloudApi.enc(AbueloStore.elderId(c)) + "&id=eq." + CloudApi.enc(id)
                     + "&status=eq.running", body.toString(), "return=minimal");
             if (!r.ok()) Log.w(TAG, "report not stored for an order (HTTP " + r.code + ")");
             return r.ok();
@@ -200,7 +200,8 @@ final class RemoteOrders {
     static RemoteOrder.Outcome verifyAndRun(Context c, RemoteOrder cmd) {
         RemoteOrder.Outcome out = verify(c, cmd, System.currentTimeMillis());
         if (out == null) {
-            RemoteStore.markExecuted(c, cmd.id, cmd.issuedAt);
+            if (!RemoteStore.markExecuted(c, cmd.id, cmd.issuedAt))
+                return RemoteOrder.Outcome.rejected("Orden repetida o sin espacio para verificarla.");
             try {
                 out = dispatch(c, cmd);
             } catch (RuntimeException e) {
@@ -252,6 +253,7 @@ final class RemoteOrders {
             case "remove_button":
                 return RemoteApps.removeButton(c, cmd);
             case "refresh_apps":
+                if (!cmd.target.isEmpty()) return RemoteLayout.change(c,cmd);
                 return RemoteInventory.uploadIfChanged(c, true)
                         ? RemoteOrder.Outcome.done("Lista de apps actualizada")
                         : RemoteOrder.Outcome.failed("No se pudo subir la lista de apps; se reintentará.");
