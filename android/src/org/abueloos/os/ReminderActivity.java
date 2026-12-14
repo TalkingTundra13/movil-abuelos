@@ -51,7 +51,6 @@ public final class ReminderActivity extends Activity {
     static final String DEMO_ID = "demo";
     static final String DEMO_FASTING_ID = "demo_fasting";
 
-    private static final Locale SPANISH = new Locale("es", "ES");
     /** A second showing of the same reminder within this time makes no sound (post-call hook + resume). */
     private static final long ANNOUNCE_GAP_MS = 30_000L;
     /** The chime plays this long before the voice starts. */
@@ -217,7 +216,7 @@ public final class ReminderActivity extends Activity {
         content.addView(buildPhotoCard(fasting), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        CharSequence nameText = fasting ? getString(R.string.reminder_fasting_name) : item.title.toUpperCase(SPANISH);
+        CharSequence nameText = fasting ? getString(R.string.reminder_fasting_name) : item.title.toUpperCase(Language.locale());
         TextView name = Ui.text(this, nameText, Ui.Type.TITLE, R.color.ink);
         float nameMax = fasting ? NAME_FASTING_SP : NAME_MAX_SP;
         name.setTextSize(TypedValue.COMPLEX_UNIT_PX, Ui.textPx(this, nameMax, false));
@@ -309,8 +308,8 @@ public final class ReminderActivity extends Activity {
             new Thread(() -> FamilySyncClient.reportReminderConfirmed(getApplicationContext(), target.id),
                     "confirm-med").start();
         }
-        String elder = AbueloStore.elderName(this).toUpperCase(SPANISH);
-        Sheet.confirm(this, R.drawable.ic_check, getString(R.string.reminder_done_title, elder),
+        String elder = AbueloStore.greetingName(this).toUpperCase(Language.locale());
+        Sheet.confirm(this, R.drawable.ic_check, elder.isEmpty() ? getString(R.string.reminder_done_short) : getString(R.string.reminder_done_title, elder),
                 getString(R.string.reminder_done_sentence), Ui.CONFIRM_SHEET_MS, this::finish);
         speakInsteadOfSheet(R.string.reminder_spoken_done);
     }
@@ -331,7 +330,7 @@ public final class ReminderActivity extends Activity {
         }
         Calendar when = Calendar.getInstance();
         when.add(Calendar.MINUTE, ReminderScheduler.SNOOZE_MIN);
-        String title = getString(R.string.reminder_later_title, clockWords(when).toUpperCase(SPANISH));
+        String title = getString(R.string.reminder_later_title, clockWords(when).toUpperCase(Language.locale()));
         Sheet.confirm(this, R.drawable.ic_schedule, title, null, Ui.CONFIRM_SHEET_MS, this::finish);
         speakInsteadOfSheet(R.string.reminder_spoken_later);
     }
@@ -485,7 +484,7 @@ public final class ReminderActivity extends Activity {
         if (StatusCenter.isInCall(this)) return;
         if(StatusCenter.privateLock(this)){
             releaseFocus();
-            VoiceSpeaker.speakAmbientOnAlarm(this,"Tienes un aviso. Desbloquea el teléfono para verlo.");
+            VoiceSpeaker.speakAmbientOnAlarm(this,AppText.get(R.string.reminder_unlock));
             return;
         }
         if (playFamilyRecording(item)) return;
@@ -516,7 +515,11 @@ public final class ReminderActivity extends Activity {
     }
 
     private String spokenText(AbueloStore.ReminderItem r) {
-        String elder = AbueloStore.elderName(this);
+        String elder = AbueloStore.greetingName(this);
+        if (elder.isEmpty()) {
+            if (r.fastingAlert) return getString(R.string.reminder_fasting_short);
+            return getString(R.string.reminder_dose_short, SpokenTime.timeSentence(Calendar.getInstance()), doseObject(r.title));
+        }
         if (r.fastingAlert) return getString(R.string.reminder_spoken_fasting, elder);
         String now = SpokenTime.timeSentence(Calendar.getInstance());
         return getString(R.string.reminder_spoken_dose, elder, lowerFirst(now), doseObject(r.title));
@@ -524,7 +527,7 @@ public final class ReminderActivity extends Activity {
 
     /** «la pastilla de la tensión», «tu medicina: sintrom». */
     private String doseObject(String title) {
-        String t = title == null ? "" : title.trim().toLowerCase(SPANISH);
+        String t = title == null ? "" : title.trim().toLowerCase(Language.locale());
         if (t.isEmpty()) return getString(R.string.reminder_dose_default);
         for (String a : getResources().getStringArray(R.array.reminder_dose_articles)) {
             if (t.startsWith(a + " ")) return t;
@@ -620,6 +623,7 @@ public final class ReminderActivity extends Activity {
 
     /** «las nueve y cuarto», without the part of the day (the title-bar takeover wording is shorter). */
     static String clockWords(Calendar when) {
+        if (Language.italian()) return "alle " + new java.text.SimpleDateFormat("HH:mm", Language.locale()).format(when.getTime());
         String t = SpokenTime.time(when);
         int cut = t.indexOf(" de la ");
         if (cut < 0) cut = t.indexOf(" del ");
@@ -642,11 +646,11 @@ public final class ReminderActivity extends Activity {
     }
 
     private static String capitalize(String s) {
-        return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(SPANISH) + s.substring(1);
+        return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Language.locale()) + s.substring(1);
     }
 
     private static String lowerFirst(String s) {
-        return s.isEmpty() ? s : s.substring(0, 1).toLowerCase(SPANISH) + s.substring(1);
+        return s.isEmpty() ? s : s.substring(0, 1).toLowerCase(Language.locale()) + s.substring(1);
     }
 
     @Override

@@ -149,6 +149,7 @@ final class AskIntents {
     static Match match(String utterance, List<Person> people) {
         List<String> w = tokens(normalize(utterance));
         if (w.isEmpty()) return simple(Kind.UNKNOWN);
+        if (Language.italian()) return ItalianIntents.match(w, people);
         if (hasAny(w, WHERE)) return simple(Kind.WHERE);
         boolean callVerb = hasAny(w, CALL_VERBS);
         int who = findPerson(w, people);

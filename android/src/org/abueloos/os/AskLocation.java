@@ -93,7 +93,7 @@ final class AskLocation {
             float[] d = new float[1];
             Location.distanceBetween(s.lat, s.lon, z.lat, z.lon, d);
             if (d[0] <= Math.max(z.radiusMeters, 60f)) {
-                return "home".equals(z.kind) ? "Estás en casa." : "Estás en " + z.name + ".";
+                return "home".equals(z.kind) ? AppText.get(R.string.at_home) : AppText.get(R.string.you_are_at) + z.name + ".";
             }
         }
         Address a = address(c, s);
@@ -102,16 +102,16 @@ final class AskLocation {
         String number = a.getSubThoroughfare();
         String town = a.getLocality() != null ? a.getLocality() : a.getSubAdminArea();
         if (street == null && town == null) return null;
-        StringBuilder sb = new StringBuilder("Estás");
-        if (street != null) sb.append(" en ").append(street).append(number != null ? ", " + number : "");
-        if (town != null) sb.append(street != null ? ", en " : " en ").append(town);
+        StringBuilder sb = new StringBuilder(AppText.get(R.string.you_are));
+        if (street != null) sb.append(AppText.get(R.string.place_in)).append(street).append(number != null ? ", " + number : "");
+        if (town != null) sb.append(street != null ? AppText.get(R.string.place_city) : AppText.get(R.string.place_town)).append(town);
         return sb.append('.').toString();
     }
 
     @SuppressWarnings("deprecation")
     private static Address address(Context c, Spot s) {
         if (!Geocoder.isPresent()) return null;
-        Geocoder g = new Geocoder(c, new Locale("es", "ES"));
+        Geocoder g = new Geocoder(c, Language.locale());
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 AtomicReference<Address> out = new AtomicReference<>();

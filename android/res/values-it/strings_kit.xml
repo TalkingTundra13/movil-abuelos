@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="kit_home">TORNA ALL’INIZIO</string>
+    <string name="kit_prev">INDIETRO</string>
+    <string name="kit_next">AVANTI</string>
+    <string name="kit_first_page_spoken">È la prima.</string>
+    <string name="kit_no_more_spoken">Non ce ne sono altri.</string>
+    <string name="kit_page_of">PAGINA %1$d DI %2$d</string>
+    <string name="kit_count_of">%1$d DI %2$d</string>
+    <string name="kit_battery_pct">%1$d %%</string>
+    <string name="kit_you_are_in">Sei in %1$s. %2$s</string>
+    <string name="kit_battery_spoken">Metti il telefono in carica.</string>
+    <string name="kit_takeover_call_1">TORNA ALLA</string>
+    <string name="kit_takeover_call_2">CHIAMATA</string>
+    <string name="kit_takeover_notice_1">HAI UN</string>
+    <string name="kit_takeover_notice_2">AVVISO</string>
+    <string name="kit_takeover_battery_1">METTI IN</string>
+    <string name="kit_takeover_battery_2">CARICA</string>
+    <string name="kit_state_on">attivo</string>
+    <string name="kit_state_off">disattivato</string>
+    <string name="kit_retry">RIPROVA</string>
+    <string name="kit_countdown_lead">STO PER CHIAMARE</string>
+    <string name="kit_countdown_hint">Per annullare, tocca il pulsante rosso.</string>
+    <string name="kit_countdown_cancel">NON CHIAMARE</string>
+    <string name="kit_countdown_spoken">Sto per chiamare %1$s. Per annullare, tocca il pulsante rosso.</string>
+    <string name="kit_countdown_cancel_spoken">Va bene, non chiamo.</string>
+</resources>

@@ -13,7 +13,7 @@ fi
 export REPLAY_DEPTH="${REPLAY_DEPTH:-7}" REPLAY_DEPTH2="${REPLAY_DEPTH2:-5}"
 SRC="src/org/abueloos/os"
 OUT="build/event-hold-replay"
-CLASSES=(RemoteSigning SpokenTime EventText EventSigning EventRules EventSayings EventRefusals EventHold)
+CLASSES=(Language ItalianTime RemoteSigning SpokenTime EventText EventSigning EventRules EventSayings EventRefusals EventHold)
 compile() { # $1 = source dir, $2 = output dir
   rm -rf "$2" && mkdir -p "$2"
   local files=()

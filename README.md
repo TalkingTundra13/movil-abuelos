@@ -2,7 +2,8 @@
   <strong>Español</strong> |
   <a href="README.en.md">English</a> |
   <a href="README.fr.md">Français</a> |
-  <a href="README.pt.md">Português</a>
+  <a href="README.pt.md">Português</a> |
+  <a href="android/ITALIANO.md" lang="it">Italiano · Scarica AbueloOS 3.4.1 per Android</a>
 </p>
 
 <p align="center">

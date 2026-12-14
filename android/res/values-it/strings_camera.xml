@@ -1,0 +1,36 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="photos_title">FOTO</string>
+    <string name="photos_charging">IN CARICA</string>
+    <string name="photos_from_family">Te l’ha mandata la tua famiglia</string>
+    <string name="photos_own">L’hai scattata tu</string>
+    <string name="photos_when_count">%1$s · foto %2$d di %3$d</string>
+    <string name="photos_empty_title">NON CI SONO ANCORA FOTO</string>
+    <string name="photos_empty_sentence">Qui vedrai le foto che ti manderà la tua famiglia.</string>
+    <string name="photos_slideshow_spoken">Il telefono è in carica. Ti mostro le foto della tua famiglia.</string>
+    <string name="photos_no_more_spoken">Non ci sono altre foto.</string>
+    <string name="camera_title">FOTOCAMERA</string>
+    <string name="camera_shoot">SCATTA</string>
+    <string name="camera_saved">FOTO SALVATA</string>
+    <string name="camera_saved_spoken">Foto salvata. La trovi in Foto.</string>
+    <string name="camera_blank_title">NON SI VEDE NULLA</string>
+    <string name="camera_blank_sentence">Togli il dito dall’obiettivo e riprova.</string>
+    <string name="camera_blank_spoken">Non si vede nulla. Togli il dito dall’obiettivo e riprova.</string>
+    <string name="camera_save_failed_title">FOTO NON SALVATA</string>
+    <string name="camera_save_failed_sentence">Avvisa la tua famiglia.</string>
+    <string name="camera_no_camera_title">LA FOTOCAMERA NON RISPONDE</string>
+    <string name="camera_no_camera_sentence">Torna all’inizio e riprova.</string>
+    <string name="lupa_title">LENTE</string>
+    <string name="lupa_more">ALTRO</string>
+    <string name="lupa_smaller">RIDUCI</string>
+    <string name="lupa_bigger">INGRANDISCI</string>
+    <string name="lupa_still">FERMA</string>
+    <string name="lupa_live">RIPRENDI</string>
+    <string name="lupa_still_chip">IMMAGINE FERMA</string>
+    <string name="lupa_zoom_chip">×%1$d</string>
+    <string name="lupa_zoom_described">Ingrandimento di %1$d volte</string>
+    <string name="lupa_read">LEGGI AD ALTA VOCE</string>
+    <string name="lupa_open_spoken">Avvicina il telefono al testo. Tocca Ferma per bloccare l’immagine.</string>
+    <string name="lupa_biggest_spoken">L’immagine è già al massimo ingrandimento.</string>
+    <string name="lupa_smallest_spoken">L’immagine è già alla dimensione minima.</string>
+</resources>

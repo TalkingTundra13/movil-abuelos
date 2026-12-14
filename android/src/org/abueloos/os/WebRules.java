@@ -288,6 +288,8 @@ final class WebRules {
         String spoken = said.trim().toLowerCase(ES)
                 .replace(" punto ", ".").replace(" barra ", "/")
                 .replaceAll("^(abre|abreme|abrir|ir a|ve a|pon|ponme|busca|buscame)\\s+", "");
+        if (Language.italian()) spoken = spoken.replaceAll("^(apri|cerca|vai a|vai su)\\s+", "")
+                .replaceAll("\\s+punto\\s*it$", ".it");
         spoken = stripAccents(spoken).replaceAll("\\s+punto\\s*(com|es|org)$", ".$1");
         if (spoken.matches("[a-z0-9.:/_?=&%#-]+") && spoken.contains(".")) {
             String url = spoken.startsWith("https://") ? spoken
@@ -314,7 +316,7 @@ final class WebRules {
         String q = query == null ? "" : query.trim().replaceAll("\\s+", " ");
         try {
             // The Charset overload needs Android 13; minSdk is 28.
-            return SEARCH_BASE + URLEncoder.encode(q, "UTF-8") + SEARCH_PARAMS;
+            return SEARCH_BASE + URLEncoder.encode(q, "UTF-8") + Language.pick(SEARCH_PARAMS, "&kl=it-it&kp=1");
         } catch (UnsupportedEncodingException e) {
             throw new IllegalStateException(e); // UTF-8 always exists
         }

@@ -141,7 +141,7 @@ public final class FamilySyncClient {
                         list.add(new AbueloStore.ContactItem(
                                 c, o.optString("id"),
                                 o.optString("name"),
-                                o.optString("relation", "Familia"),
+                                o.optString("relation", AppText.get(R.string.group_family)),
                                 o.optString("phone"),
                                 FamilyPhotos.contactFace(c, o),
                                 FamilyRules.avatarIndex(avatarIndexOf(o), i),
@@ -184,7 +184,7 @@ public final class FamilySyncClient {
                     if (mine != null && mine.confirmedDate.compareTo(confirmed) > 0) confirmed = mine.confirmedDate;
                     list.add(new AbueloStore.ReminderItem(
                             id, timeHm,
-                            o.optString("title", "Medicina"),
+                            o.optString("title", AppText.get(R.string.dose_default)),
                             FamilyPhotos.boxPhoto(c, o),
                             mine != null ? mine.voicePath : "",
                             fasting, confirmed,
@@ -213,7 +213,7 @@ public final class FamilySyncClient {
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject o = arr.getJSONObject(i);
                     zones.add(new AbueloStore.GeofenceZone(
-                            o.optString("name", "Iglesia"),
+                            o.optString("name", AppText.get(R.string.church)),
                             o.optString("kind", "church"),
                             o.optDouble("latitude", 0),
                             o.optDouble("longitude", 0),

@@ -47,10 +47,12 @@ final class TileView extends LinearLayout {
         setPadding(pad, pad, pad, pad + Ui.dp(c, Ui.LIP_DP));
         boolean simple = AbueloStore.isTileEnabled(c, "plain_labels", false);
         String label = tile.label(c);
+        boolean shortCamera = tile.label == null && "camera".equals(tile.key) && Ui.shortItalianLabels(c);
+        if (shortCamera) label = c.getString(R.string.camera_compact);
         if (simple && tile.label == null && !label.isEmpty() && !tile.stop) {
             if ("youtube".equals(tile.key)) label = "YouTube";
             else if ("whatsapp".equals(tile.key)) label = "WhatsApp";
-            else label = label.substring(0,1) + label.substring(1).toLowerCase(new java.util.Locale("es"));
+            else label = label.substring(0,1) + label.substring(1).toLowerCase(Language.locale());
         }
 
         FrameLayout artBox = new FrameLayout(c);
@@ -66,7 +68,7 @@ final class TileView extends LinearLayout {
         plp.topMargin = Ui.dp(c, PILL_GAP_DP);
         addView(pill(c, label, tile.stop), plp);
 
-        Ui.setDescription(this, label);
+        Ui.setDescription(this, shortCamera ? c.getString(R.string.tile_camera) : label);
         if (chip != null && chip.length() > 0) Ui.setState(this, chip.toString().toLowerCase(java.util.Locale.ROOT));
         int surface = c.getColor(R.color.surface);
         int ink = c.getColor(R.color.ink);

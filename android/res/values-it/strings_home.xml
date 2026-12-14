@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="home_tile_lupa">LENTE</string>
+    <string name="home_tile_more">ALTRO</string>
+    <string name="home_chip_playing">IN ASCOLTO</string>
+    <string name="home_more_title">ALTRO</string>
+    <string name="home_more_spoken">Qui trovi altre funzioni.</string>
+    <string name="home_face_call">Chiama %1$s</string>
+    <string name="home_no_faces_1">CHIEDI I NUMERI</string>
+    <string name="home_no_faces_2">ALLA TUA FAMIGLIA</string>
+    <string name="home_no_faces_spoken">Chiedi alla tua famiglia di inserire i numeri di telefono.</string>
+    <string name="home_slot_talking">STAI PARLANDO CON</string>
+    <string name="home_slot_calling">STAI CHIAMANDO</string>
+    <string name="home_slot_ringing">TI CHIAMA</string>
+    <string name="home_slot_call_1">SEI AL</string>
+    <string name="home_slot_call_2">TELEFONO</string>
+    <string name="home_call_elsewhere_spoken">Stai parlando con un’altra app, per esempio WhatsApp. Per tornare alla chiamata, tocca il suo pulsante.</string>
+    <string name="home_hidden_number">NUMERO NASCOSTO</string>
+    <string name="home_notice_call">CHIAMATA PERSA</string>
+    <string name="home_notice_sms">MESSAGGIO</string>
+    <string name="home_notice_unknown">SCONOSCIUTO</string>
+    <string name="home_maintenance_1">LA TUA FAMIGLIA</string>
+    <string name="home_maintenance_2">STA USANDO IL TELEFONO</string>
+    <string name="home_maintenance_3">ALLA FINE TOCCA QUI</string>
+    <string name="home_maintenance_done_title">FATTO</string>
+    <string name="home_maintenance_done">Il telefono è tornato come prima.</string>
+    <string name="home_urgent_nobody_title">NESSUN NUMERO DA CHIAMARE</string>
+    <string name="home_urgent_nobody">Chiedi alla tua famiglia di inserire un numero.</string>
+    <string name="home_urgent_112">CHIAMA IL 112</string>
+    <string name="home_urgent_in_call">Sei già al telefono. Se ti serve aiuto, riaggancia e tocca di nuovo Emergenza.</string>
+    <string name="home_urgent_in_other_call">Stai già parlando con un’altra app, per esempio WhatsApp. Se ti serve aiuto, chiudi la chiamata nell’altra app e tocca di nuovo Emergenza.</string>
+    <string name="home_vishing_block">Ora sei al telefono. La banca non ti chiederà mai al telefono di entrare qui.</string>
+    <string name="home_app_missing">%1$s non è su questo telefono. Avvisa la tua famiglia.</string>
+    <string name="home_whatsapp_name">WhatsApp</string>
+    <string name="home_external_hint">Per tornare indietro, tocca il cerchio in basso.</string>
+    <string name="home_radio_on">La radio è ancora accesa. Per spegnerla, tocca Radio.</string>
+    <string name="home_family_in_call">Ora non puoi farlo. Sei al telefono.</string>
+</resources>

@@ -1,0 +1,86 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="family_screen_title">FAMIGLIA</string>
+    <string name="family_pin_enter">Inserisci il codice segreto</string>
+    <string name="family_pin_new">Scegli un codice segreto</string>
+    <string name="family_pin_repeat">Inseriscilo di nuovo</string>
+    <string name="family_pin_delete">CANCELLA</string>
+    <string name="family_pin_ok">ENTRA</string>
+    <string name="family_pin_wrong">Codice errato. Riprova.</string>
+    <string name="family_pin_missing">Mancano alcune cifre.</string>
+    <string name="family_pin_mismatch">I codici non coincidono. Ricomincia.</string>
+    <string name="family_pin_saved_title">CODICE SALVATO</string>
+    <string name="family_pin_saved_sentence">Annotalo in un posto sicuro.</string>
+    <string name="family_pin_locked_spoken">Hai sbagliato tre volte. %1$s.</string>
+    <plurals name="family_pin_locked_wait">
+        <item quantity="one">Aspetta %d minuto</item>
+        <item quantity="other">Aspetta %d minuti</item>
+    </plurals>
+    <plurals name="family_pin_locked_wait_hours">
+        <item quantity="one">Aspetta %d ora</item>
+        <item quantity="other">Aspetta %d ore</item>
+    </plurals>
+    <string name="family_pin_locked_wait_hours_minutes">Aspetta %1$s e %2$s</string>
+    <plurals name="family_pin_hours">
+        <item quantity="one">%d ora</item>
+        <item quantity="other">%d ore</item>
+    </plurals>
+    <plurals name="family_pin_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="other">%d minuti</item>
+    </plurals>
+    <string name="family_pin_locked_keys">Il pannello è bloccato. %1$s.</string>
+    <string name="family_pin_dots_description">%1$d cifre su 4</string>
+    <string name="family_in_call">Ora non puoi farlo. Sei al telefono.</string>
+    <string name="family_status_protected">Protezione attiva</string>
+    <string name="family_status_maintenance">Modalità tecnica attiva per 15 minuti</string>
+    <string name="family_status_unprotected">Protezione disattivata. AbueloOS non gestisce questo telefono</string>
+    <string name="family_status_profile">Profilo: %1$s</string>
+    <string name="family_status_demo">Profilo di prova con dati di fantasia</string>
+    <string name="family_status_no_cloud">Questo telefono non è collegato al cloud della famiglia.</string>
+    <string name="family_tiny_warning">Gli elementi sullo schermo sono troppo grandi. In Impostazioni &gt; Schermo scegli la dimensione predefinita.</string>
+    <string name="family_no_pin_warning">Senza un codice segreto, chiunque può aprire questo pannello.</string>
+    <string name="family_pin_set">Imposta il codice segreto</string>
+    <string name="family_pin_change">Cambia il codice segreto</string>
+    <string name="family_pin_last_lockout">Ultimo blocco per codice errato: %1$s</string>
+    <string name="family_shielded">Telefono protetto per %1$s</string>
+    <string name="family_section_profile">Profilo di questo telefono</string>
+    <string name="family_profiles_loading">Caricamento dei profili…</string>
+    <string name="family_profiles_error">Non riesco a caricare i profili. Controlla la connessione.</string>
+    <string name="family_profiles_none">Nel cloud della famiglia non ci sono profili.</string>
+    <string name="family_profiles_demo_only">Sono visibili solo i profili di prova.</string>
+    <string name="family_profiles_show_all">Mostra anche gli altri profili</string>
+    <string name="family_profile_current">%1$s (questo telefono)</string>
+    <string name="family_profile_confirm_title">Usare questo telefono per %1$s?</string>
+    <string name="family_profile_confirm_body">Dal cloud verranno caricati i contatti, i farmaci e le impostazioni del profilo.</string>
+    <string name="family_profile_confirm_yes">Sì, usa questo profilo</string>
+    <string name="family_profile_done">Profilo di %1$s. Caricamento dei dati…</string>
+    <string name="family_cancel">Annulla</string>
+    <string name="family_section_functions">Funzioni</string>
+    <string name="family_default_dialer">Usa AbueloOS come app predefinita per le chiamate</string>
+    <string name="family_default_dialer_done">AbueloOS è già l’app predefinita per le chiamate</string>
+    <string name="family_toggle_bank">Pulsante LA MIA BANCA nella schermata iniziale</string>
+    <string name="family_toggle_radio">Pulsante RADIO nella schermata iniziale</string>
+    <string name="family_toggle_quiet">Silenzioso per un’ora (in chiesa o dal medico)</string>
+    <string name="family_toggle_state">%1$s: %2$s</string>
+    <string name="family_yes">sì</string>
+    <string name="family_no">no</string>
+    <string name="family_test_reminder">Prova il promemoria dei farmaci</string>
+    <string name="family_test_missed_call">Prova l’avviso di chiamata persa</string>
+    <string name="family_test_sms">Prova l’avviso SMS per una visita medica</string>
+    <string name="family_test_sms_sender">Centro medico</string>
+    <string name="family_test_sms_body">Ti ricordiamo la visita di domani, giovedì, alle 10:30 nell’ambulatorio 4.</string>
+    <string name="family_open_settings">Apri le impostazioni di Android (Wi-Fi, account)</string>
+    <string name="family_change_launcher">Cambia l’app della schermata iniziale</string>
+    <string name="family_release">Disattiva la protezione e la gestione del dispositivo</string>
+    <string name="family_release_prompt">Scrivi SBLOCCA per disattivare la protezione</string>
+    <string name="family_release_word">SBLOCCA</string>
+    <string name="family_release_confirm">Disattiva la protezione</string>
+    <string name="family_release_done">Protezione disattivata. AbueloOS non gestisce più il telefono.</string>
+    <string name="family_release_failed">Non riesco a disattivare la protezione.</string>
+    <string name="tile_youtube">YOUTUBE</string>
+    <string name="tile_maps">MAPPE</string>
+    <string name="family_toggle_youtube">YOUTUBE in Altro</string>
+    <string name="family_toggle_maps">MAPPE in Altro</string>
+    <string name="family_plain_labels">Schermata iniziale con pittogrammi e lettere minuscole</string>
+</resources>

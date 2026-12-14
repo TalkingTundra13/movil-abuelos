@@ -83,7 +83,7 @@ final class AskBrain {
         AskSafety.report(c, m, utterance);
         List<AbueloStore.ContactItem> people = callable(c);
         LocalDateTime now = LocalDateTime.now(AskForecast.MADRID);
-        String name = AbueloStore.elderName(c);
+        String name = AbueloStore.greetingName(c);
         switch (m.kind) {
             case HELP:
                 return help(people, m.contactIndex);
@@ -91,19 +91,19 @@ final class AskBrain {
                 return where(c, people);
             case CALL:
                 AbueloStore.ContactItem who = people.get(m.contactIndex);
-                return new Answer("Llamo a " + who.name + ". Si no quieres, toca el botón rojo.", Action.CALL,
+                return new Answer(AppText.get(R.string.calling) + who.name + AppText.get(R.string.cancel_red), Action.CALL,
                         single(who));
             case CALL_WHO:
-                if (people.isEmpty()) return Answer.say("Todavía no tengo números de tu familia. Pídeselo a ellos.");
-                return new Answer("¿A quién llamo? Toca su nombre.", Action.PICK_CONTACT, firstTwo(people));
+                if (people.isEmpty()) return Answer.say(AppText.get(R.string.no_contacts));
+                return new Answer(AppText.get(R.string.who_call), Action.PICK_CONTACT, firstTwo(people));
             case TORCH_ON:
                 return AskDevice.setTorch(c, true)
-                        ? new Answer("Linterna encendida. Para apagarla, toca «Apagar la luz».", Action.TORCH_ON,
+                        ? new Answer(AppText.get(R.string.torch_on), Action.TORCH_ON,
                                 new ArrayList<>())
-                        : Answer.say("Este móvil no me deja encender la linterna ahora.");
+                        : Answer.say(AppText.get(R.string.torch_blocked));
             case TORCH_OFF:
                 AskDevice.setTorch(c, false);
-                return new Answer("Linterna apagada.", Action.TORCH_OFF, new ArrayList<>());
+                return new Answer(AppText.get(R.string.torch_off), Action.TORCH_OFF, new ArrayList<>());
             case REPEAT:
                 return new Answer("", Action.REPEAT, new ArrayList<>());
             case MEDS:
@@ -129,15 +129,15 @@ final class AskBrain {
             case BATTERY:
                 return Answer.say(battery(c));
             case RADIO:
-                return new Answer("Te pongo la radio. Toca la emisora que quieras.", Action.OPEN_RADIO,
+                return new Answer(AppText.get(R.string.radio_choose), Action.OPEN_RADIO,
                         new ArrayList<>());
             case CAPABILITIES:
                 return Answer.say(AskSayings.capabilities(name));
             case THANKS:
-                return Answer.say("De nada" + (name.isEmpty() ? "" : ", " + name) + ". Aquí estoy para lo que quieras.");
+                return Answer.say(AppText.get(R.string.welcome) + (name.isEmpty() ? "" : ", " + name) + AppText.get(R.string.here));
             case GREETING:
                 return Answer.say(AskSayings.greeting(now.getHour()) + (name.isEmpty() ? "" : ", " + name)
-                        + ". ¿Qué quieres saber? Si quieres, dime «buenos días» y te cuento cómo viene el día.");
+                        + AppText.get(R.string.greeting));
             default:
                 return Answer.say(AskSayings.fallback());
         }
@@ -149,22 +149,23 @@ final class AskBrain {
         List<AbueloStore.ContactItem> buttons = new ArrayList<>();
         if (named >= 0) buttons.add(people.get(named));
         else if (!people.isEmpty()) buttons.add(people.get(0));
-        String first = buttons.isEmpty() ? "" : "a " + buttons.get(0).name + " o ";
-        return new Answer("No te preocupes, estoy contigo. Toca un botón para llamar " + first + "al 112.",
+        String prompt = buttons.isEmpty() ? AppText.get(R.string.help_line)
+                : AppText.get(R.string.help_with_name, buttons.get(0).name);
+        return new Answer(prompt,
                 Action.HELP_BUTTONS, buttons);
     }
 
     private static Answer where(Context c, List<AbueloStore.ContactItem> people) {
         String place = AskLocation.describe(c, AskLocation.recent(c));
-        String text = place != null ? place : "Ahora no sé decirte la calle, pero tu familia puede ver en su mapa dónde estás.";
-        if (!people.isEmpty()) text += " Si quieres, toca el botón y llamo a " + people.get(0).name + ".";
+        String text = place != null ? place : AppText.get(R.string.no_street);
+        if (!people.isEmpty()) text += AppText.get(R.string.offer_call) + people.get(0).name + ".";
         return new Answer(text, Action.WHERE_BUTTONS, firstTwo(people));
     }
 
     static Answer weatherAnswer(Context c, boolean tomorrow) {
         AskLocation.Spot s = AskLocation.best(c);
         if (s == null) {
-            return Answer.say("No sé dónde estás y no puedo mirar el tiempo. Pide a tu familia que active la ubicación.");
+            return Answer.say(AppText.get(R.string.weather_needs_location));
         }
         AskForecast.Day day = AskWeather.day(s.lat, s.lon, tomorrow);
         return Answer.weather(AskForecast.spoken(day, tomorrow, ""), day, tomorrow);
@@ -172,9 +173,9 @@ final class AskBrain {
 
     private static String battery(Context c) {
         int pct = AbueloCoreService.currentBatteryPercent(c);
-        if (AbueloCoreService.isCharging(c)) return "Tienes el " + pct + " por ciento de batería y se está cargando.";
-        if (pct >= 0 && pct <= StatusCenter.BATTERY_LOW) return "Te queda poca batería, el " + pct + " por ciento. Ponlo a cargar cuando puedas.";
-        return "Te queda el " + pct + " por ciento de batería. Está bien.";
+        if (AbueloCoreService.isCharging(c)) return AppText.get(R.string.charging) + pct + AppText.get(R.string.charging_tail);
+        if (pct >= 0 && pct <= StatusCenter.BATTERY_LOW) return AppText.get(R.string.low_battery) + pct + AppText.get(R.string.low_battery_tail);
+        return AppText.get(R.string.battery_good) + pct + AppText.get(R.string.battery_tail);
     }
 
     /** Greeting, day and holiday, weather in one line, today's medicines, pending notices, offer of news. */
@@ -194,7 +195,7 @@ final class AskBrain {
         String agenda = EventSayings.messagesTail(EventScheduler.eventsOn(c, LocalDate.now()), LocalDate.now(),
                 java.time.ZoneId.systemDefault());
         if (!agenda.isEmpty()) sb.append(agenda).append(' ');
-        return sb.append("Si quieres las noticias, dime «noticias».").toString();
+        return sb.append(AppText.get(R.string.offer_news)).toString();
     }
 
     /**

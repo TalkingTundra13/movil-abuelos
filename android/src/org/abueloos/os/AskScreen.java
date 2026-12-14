@@ -32,10 +32,9 @@ final class AskScreen {
     }
 
     /** The questions behind the four keys (what the recognizer would have heard). */
-    static final String Q_WEATHER = "qué tiempo hace";
-    static final String Q_NEWS = "noticias";
-    static final String Q_DAY = "qué día es hoy";
-    static final String Q_HELP = "qué puedo pedirte";
+    private String question(int id, String spanish) {
+        return Language.italian() ? a.getString(id) : spanish;
+    }
 
     private static final int WEATHER_ICON_DP = 64;
     /** 72 sp on regular screens; 48 sp at compact, where 72 sp would leave the text one line. */
@@ -155,7 +154,7 @@ final class AskScreen {
         fillQuestions();
 
         if(reading==null)content.addView(Ui.buildHomeButton(a),keyParams(Ui.dp(a,80,72),gap));
-        else content.addView(Lines.button(a,"Inicio",0xff143c5c,()->a.startActivity(new android.content.Intent(a,HomeActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))),keyParams(Ui.dp(a,58),gap));
+        else content.addView(Lines.button(a,AppText.get(R.string.start_name),0xff143c5c,()->a.startActivity(new android.content.Intent(a,HomeActivity.class).addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP|android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP))),keyParams(Ui.dp(a,58),gap));
     }
 
     // --- the card -------------------------------------------------------------------------------
@@ -311,10 +310,10 @@ final class AskScreen {
         body.setGravity(on?Gravity.CENTER:Gravity.TOP|Gravity.START);
         body.setCompoundDrawables(null,on&&Ui.usableSizeDp(a)[1]>700?Ui.icon(a,R.drawable.ic_mic,R.color.action_go,62):null,null,null);
         body.setCompoundDrawablePadding(Ui.dp(a,8));
-        talk.setLabel(on?"Terminar de hablar":"Toca y habla");
+        talk.setLabel(on?AppText.get(R.string.stop_speaking):AppText.get(R.string.tap_talk));
         talk.setLabelSize(27,17);
         talk.setIcon(on?R.drawable.ic_stop:R.drawable.ic_mic);
-        Ui.setDescription(talk,on?"Terminar de hablar":"Toca y habla");
+        Ui.setDescription(talk,on?AppText.get(R.string.stop_speaking):AppText.get(R.string.tap_talk));
     }
 
     /** True while an answer is on its way (the question keys only say «Pensando…»). */
@@ -344,7 +343,7 @@ final class AskScreen {
     /** Row 1 keeps its questions; row 2 becomes the red APAGAR LA LUZ. */
     void showLightOff(Runnable onPress) {
         swapRows(() -> {
-            addRow(questionKey(R.string.ask_q_weather, 0, Q_WEATHER), questionKey(R.string.ask_q_news, 0, Q_NEWS));
+            addWeatherAndNews();
             addRow(Ui.key(a, Key.Kind.STOP, Key.Size.SECONDARY_2LINE, R.drawable.ic_flashlight_off,
                     a.getString(R.string.ask_light_off), null, onPress), null);
         });
@@ -399,18 +398,34 @@ final class AskScreen {
         GuardedRoot.lock(a, Ui.LOCK_AFTER_REBUILD_MS);
     }
 
+    private void addWeatherAndNews() {
+        addRow(questionKey(R.string.ask_q_weather, 0, question(R.string.ask_q_weather, "qué tiempo hace")),
+                questionKey(R.string.ask_q_news, 0, question(R.string.ask_q_news, "noticias")));
+    }
+
     private void fillQuestions() {
-        addRow(questionKey(R.string.ask_q_weather, 0, Q_WEATHER), questionKey(R.string.ask_q_news, 0, Q_NEWS));
+        addWeatherAndNews();
         addSecondQuestionRow();
     }
 
     /** Row 2: «QUÉ DÍA ES» and «QUÉ PUEDO PEDIRTE», unless the screen brings its own left key. */
     private void addSecondQuestionRow() {
-        addRow(questionKey(R.string.ask_q_day, 0, Q_DAY), helpKey());
+        String day = question(R.string.ask_q_day, "qué día es hoy");
+        Key date = questionKey(R.string.ask_q_day, 0, day);
+        // Fit the actual typeface and button width, keeping the full spoken question.
+        date.setFallbackLabel(a.getString(R.string.ask_date_short));
+        Ui.setDescription(date, day);
+        addRow(date, helpKey());
     }
 
     private Key helpKey() {
-        return questionKey(R.string.ask_q_help_1, R.string.ask_q_help_2, Q_HELP);
+        String question = question(R.string.ask_q_help_spoken, "qué puedo pedirte");
+        if (Ui.isTiny(a) || Ui.shortItalianLabels(a)) {
+            Key guide = questionKey(R.string.ask_guide_short, 0, question);
+            Ui.setDescription(guide, question);
+            return guide;
+        }
+        return questionKey(R.string.ask_q_help_1, R.string.ask_q_help_2, question);
     }
 
     /** White half key: one line at 24 sp (floor 22), or two lines at 22 sp. */

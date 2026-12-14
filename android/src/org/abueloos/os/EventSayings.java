@@ -14,7 +14,7 @@ import java.util.Map;
 
 /** Spanish words for her agenda: the card, the arrival sentence, the clock tap and PREGUNTAR. Pure Java. */
 final class EventSayings {
-    private static final Locale ES = new Locale("es", "ES");
+    private static String words(String es, String it) { return Language.pick(es, it); }
     private static final int WEEK_DAYS = 7;
     private static final int MAX_SAID = 5;
     /** The clock tap says at most this many events per day. */
@@ -51,11 +51,18 @@ final class EventSayings {
     /** «hoy», «esta noche», «mañana», «el jueves», «el 12 de diciembre» (from the date, not an instant). */
     static String dayWords(LocalDate occ, LocalTime time, ZonedDateTime now) {
         long d = ChronoUnit.DAYS.between(now.toLocalDate(), occ);
+        if (Language.italian()) {
+            if (d == 0) return "oggi";
+            if (tonight(occ, time, now)) return "stanotte";
+            if (d == 1) return "domani";
+            if (d > 1 && d < WEEK_DAYS) return weekday(occ);
+            return occ.getDayOfMonth() + " " + occ.getMonth().getDisplayName(TextStyle.FULL, Locale.ITALY);
+        }
         if (d == 0) return "hoy";
         if (tonight(occ, time, now)) return "esta noche";
         if (d == 1) return "mañana";
         if (d > 1 && d < WEEK_DAYS) return "el " + weekday(occ);
-        return "el " + occ.getDayOfMonth() + " de " + occ.getMonth().getDisplayName(TextStyle.FULL, ES);
+        return "el " + occ.getDayOfMonth() + " de " + occ.getMonth().getDisplayName(TextStyle.FULL, Language.locale());
     }
 
     /** Plain day words without a time («hoy», «mañana», «el jueves»), for lists. */
@@ -64,7 +71,7 @@ final class EventSayings {
     }
 
     private static String weekday(LocalDate d) {
-        return d.getDayOfWeek().getDisplayName(TextStyle.FULL, ES);
+        return d.getDayOfWeek().getDisplayName(TextStyle.FULL, Language.locale());
     }
 
     /**
@@ -73,14 +80,15 @@ final class EventSayings {
      * said «las dos y media», not moved to «las tres y media».
      */
     static String atTime(LocalDate occ, LocalTime time, ZoneId zone) {
-        GregorianCalendar wall = new GregorianCalendar(java.util.TimeZone.getTimeZone("UTC"), ES);
+        GregorianCalendar wall = new GregorianCalendar(java.util.TimeZone.getTimeZone("UTC"), Language.locale());
         wall.clear();
         wall.set(occ.getYear(), occ.getMonthValue() - 1, occ.getDayOfMonth(), time.getHour(), time.getMinute(), 0);
-        return "a " + SpokenTime.time(wall);
+        return words("a ", "") + SpokenTime.time(wall);
     }
 
     /** «Falta una hora.», «Faltan cuarenta minutos.», «Falta hora y media.»; "" when it is time. */
     static String timeLeft(long minutes) {
+        if (Language.italian()) return ItalianTime.remaining(minutes);
         if (minutes <= 0) return "";
         if (minutes < EXACT_LEFT_MIN) return minutes == 1 ? "Falta un minuto." : "Faltan " + minutes + " minutos.";
         long m = Math.round(minutes / 5.0) * 5;
@@ -101,12 +109,12 @@ final class EventSayings {
     static String arrival(EventRules.Kind kind, String title, String place, LocalDate occ, LocalTime time,
                           ZonedDateTime now) {
         String day = dayWords(occ, time, now);
-        boolean near = "hoy".equals(day) || "esta noche".equals(day);
-        StringBuilder sb = new StringBuilder("Aviso para ").append(day);
-        if (kind == EventRules.Kind.DAY_BEFORE && "mañana".equals(day)) sb.append(", ").append(weekday(occ));
+        boolean near = occ.equals(now.toLocalDate()) || tonight(occ, time, now);
+        StringBuilder sb = new StringBuilder(words("Aviso para ", "Promemoria per ")).append(day);
+        if (kind == EventRules.Kind.DAY_BEFORE && !near && occ.equals(now.toLocalDate().plusDays(1))) sb.append(", ").append(weekday(occ));
         if (time != null) sb.append(", ").append(atTime(occ, time, now.getZone()));
         sb.append(": ").append(sentence(said(title)));
-        if (place != null && !place.trim().isEmpty()) sb.append(" Lugar: ").append(sentence(said(place)));
+        if (place != null && !place.trim().isEmpty()) sb.append(words(" Lugar: ", " Luogo: ")).append(sentence(said(place)));
         if (near && time != null) {
             String left = timeLeft(minutesUntil(occ, time, now));
             if (!left.isEmpty()) sb.append(' ').append(left);
@@ -124,25 +132,25 @@ final class EventSayings {
      */
     static String together(List<String> arrivals) {
         if (arrivals.isEmpty()) return "";
-        if (arrivals.size() == 1) return arrivals.get(0) + " " + TAP_CARD;
-        StringBuilder sb = new StringBuilder("Tienes ").append(count(arrivals.size())).append(" avisos.");
+        if (arrivals.size() == 1) return arrivals.get(0) + " " + words(TAP_CARD, "Tocca il riquadro giallo.");
+        StringBuilder sb = new StringBuilder(words("Tienes ", "Hai ")).append(count(arrivals.size())).append(words(" avisos.", " avvisi."));
         for (int i = 0; i < Math.min(arrivals.size(), MAX_TOGETHER); i++) sb.append(' ').append(arrivals.get(i));
         int more = arrivals.size() - MAX_TOGETHER;
-        if (more > 0) sb.append(more == 1 ? " Y uno más en las tarjetas." : " Y " + count(more) + " más en las tarjetas.");
-        return sb.append(' ').append(TAP_CARD).toString();
+        if (more > 0) sb.append(more == 1 ? words(" Y uno más en las tarjetas.", " E un altro nei riquadri.") : words(" Y ", " E ") + count(more) + words(" más en las tarjetas.", " in più nei riquadri."));
+        return sb.append(' ').append(words(TAP_CARD, "Tocca il riquadro giallo.")).toString();
     }
 
     /** Line 1 of the home card, computed when drawn: «HOY 10:00», «MAÑANA 10:00», «ESTA NOCHE 00:30», «HOY», «JUEVES». */
     static String cardKicker(LocalDate occ, LocalTime time, ZonedDateTime now) {
         long d = ChronoUnit.DAYS.between(now.toLocalDate(), occ);
-        String day = d == 0 ? "HOY" : tonight(occ, time, now) ? "ESTA NOCHE" : d == 1 ? "MAÑANA"
-                : d < 0 ? "AYER" : weekday(occ).toUpperCase(ES);
+        String day = d == 0 ? words("HOY", "OGGI") : tonight(occ, time, now) ? words("ESTA NOCHE", "STANOTTE") : d == 1 ? words("MAÑANA", "DOMANI")
+                : d < 0 ? words("AYER", "IERI") : weekday(occ).toUpperCase(Language.locale());
         return time == null ? day : day + " " + hhmm(time);
     }
 
     /** «Para hoy», «Para esta noche», «Para mañana», «Para el jueves»: the kicker of the notice screen. */
     static String forWhen(LocalDate occ, LocalTime time, ZonedDateTime now) {
-        return "Para " + dayWords(occ, time, now);
+        return words("Para ", "Per ") + dayWords(occ, time, now);
     }
 
     /** cardKicker from a stored card (yyyy-MM-dd, HH:MM or ""); "" when the date is unreadable. */
@@ -212,7 +220,8 @@ final class EventSayings {
             try {
                 LocalDate d = LocalDate.of(Integer.parseInt(m.group(year)), Integer.parseInt(m.group(month)),
                         Integer.parseInt(m.group(day)));
-                words = d.getDayOfMonth() + " de " + d.getMonth().getDisplayName(TextStyle.FULL, ES) + " de " + d.getYear();
+                words = Language.italian() ? d.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ITALY))
+                        : d.getDayOfMonth() + " de " + d.getMonth().getDisplayName(TextStyle.FULL, Language.locale()) + " de " + d.getYear();
             } catch (java.time.DateTimeException e) {
                 words = m.group(); // 31/02/2026: not a date, left as written
             }
@@ -241,7 +250,7 @@ final class EventSayings {
         List<String> items = new ArrayList<>();
         for (EventRules.Event e : onDay) {
             if (!EventRules.inPart(e, false, part, nowToday)) continue;
-            items.add(e.allDay() ? "todo el día, " + said(e.title) : item(e, day, zone));
+            items.add(e.allDay() ? words("todo el día, ", "tutto il giorno, ") + said(e.title) : item(e, day, zone));
         }
         for (EventRules.Event e : nextDay) {
             if (EventRules.inPart(e, true, part)) items.add(item(e, day.plusDays(1), zone));
@@ -251,6 +260,14 @@ final class EventSayings {
 
     /** «esta tarde», «mañana por la noche», «el jueves por la mañana»; the day words for any other part. */
     static String partWords(LocalDate day, LocalDate today, int part) {
+        if (Language.italian()) {
+            String name = part == EventRules.PART_MORNING ? "mattina" : part == EventRules.PART_AFTERNOON
+                    ? "pomeriggio" : part == EventRules.PART_NIGHT ? "sera" : "";
+            if (name.isEmpty()) return dayWords(day, today);
+            if (day.equals(today)) return part == EventRules.PART_MORNING ? "stamattina"
+                    : part == EventRules.PART_AFTERNOON ? "oggi pomeriggio" : "stasera";
+            return dayWords(day, today) + " " + name;
+        }
         String p = part == EventRules.PART_MORNING ? "mañana" : part == EventRules.PART_AFTERNOON ? "tarde"
                 : part == EventRules.PART_NIGHT ? "noche" : "";
         if (p.isEmpty()) return dayWords(day, today);
@@ -259,15 +276,15 @@ final class EventSayings {
 
     /** «<When> tienes dos cosas. A… Y B.» (at most MAX_SAID said), or «<When> no tienes nada apuntado.» */
     private static String listed(String when, List<String> items) {
-        if (items.isEmpty()) return when + " no tienes nada apuntado.";
+        if (items.isEmpty()) return when + words(" no tienes nada apuntado.", " non hai impegni.");
         StringBuilder sb = new StringBuilder(when)
-                .append(items.size() == 1 ? " tienes una cosa. " : " tienes " + count(items.size()) + " cosas. ");
+                .append(items.size() == 1 ? words(" tienes una cosa. ", " hai un impegno. ") : words(" tienes ", " hai ") + count(items.size()) + words(" cosas. ", " impegni. "));
         int said = Math.min(items.size(), MAX_SAID);
         for (int i = 0; i < said; i++) {
             boolean last = i > 0 && i == said - 1;
-            sb.append(last ? "Y " + items.get(i) : capital(items.get(i))).append(". ");
+            sb.append(last ? words("Y ", "E ") + items.get(i) : capital(items.get(i))).append(". ");
         }
-        if (items.size() > MAX_SAID) sb.append("Y alguna cosa más: pregunta a tu familia.");
+        if (items.size() > MAX_SAID) sb.append(words("Y alguna cosa más: pregunta a tu familia.", "Ci sono altri impegni. Chiedi alla tua famiglia."));
         return sb.toString().trim();
     }
 
@@ -285,17 +302,17 @@ final class EventSayings {
                 said++;
             }
         }
-        if (total == 0) return "Esta semana no tienes nada apuntado.";
-        String out = "Esta semana tienes: " + sb + ".";
-        return total > MAX_SAID ? out + " Y alguna cosa más: pregunta a tu familia." : out;
+        if (total == 0) return words("Esta semana no tienes nada apuntado.", "Questa settimana non hai impegni.");
+        String out = words("Esta semana tienes: ", "Questa settimana hai questi impegni. ") + sb + ".";
+        return total > MAX_SAID ? out + words(" Y alguna cosa más: pregunta a tu familia.", " Ci sono altri impegni. Chiedi alla tua famiglia.") : out;
     }
 
     /** After the time and date when she taps the clock: «Hoy tienes: … Mañana: …»; "" when nothing. */
     static String clockTail(List<EventRules.Event> today, List<EventRules.Event> tomorrow, LocalDate day, ZoneId zone) {
         StringBuilder sb = new StringBuilder();
-        if (!today.isEmpty()) sb.append("Hoy tienes: ").append(list(today, day, zone, MAX_CLOCK)).append('.');
+        if (!today.isEmpty()) sb.append(words("Hoy tienes: ", "Oggi hai questi impegni. ")).append(list(today, day, zone, MAX_CLOCK)).append('.');
         if (!tomorrow.isEmpty()) {
-            sb.append(sb.length() > 0 ? " " : "").append("Mañana: ")
+            sb.append(sb.length() > 0 ? " " : "").append(words("Mañana: ", "Domani, "))
                     .append(list(tomorrow, day.plusDays(1), zone, MAX_CLOCK)).append('.');
         }
         return sb.toString();
@@ -304,20 +321,21 @@ final class EventSayings {
     /** For «¿qué avisos tengo?»: «En tu agenda, hoy: …»; "" when nothing today. */
     static String messagesTail(List<EventRules.Event> today, LocalDate day, ZoneId zone) {
         if (today.isEmpty()) return "";
-        return "En tu agenda, hoy: " + list(today, day, zone, MAX_CLOCK) + ".";
+        return words("En tu agenda, hoy: ", "Nella tua agenda di oggi, ") + list(today, day, zone, MAX_CLOCK) + ".";
     }
 
     private static String list(List<EventRules.Event> events, LocalDate day, ZoneId zone, int max) {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < Math.min(events.size(), max); i++) {
-            if (i > 0) sb.append(i == Math.min(events.size(), max) - 1 ? " y " : "; ");
+            if (i > 0) sb.append(i == Math.min(events.size(), max) - 1 ? words(" y ", " e ") : "; ");
             sb.append(item(events.get(i), day, zone));
         }
-        if (events.size() > max) sb.append(", y alguna cosa más");
+        if (events.size() > max) sb.append(words(", y alguna cosa más", ", e altri impegni"));
         return sb.toString();
     }
 
     private static String count(int n) {
+        if (Language.italian()) return ItalianTime.number(n);
         String[] w = {"cero", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez"};
         return n < w.length ? w[n] : String.valueOf(n);
     }
@@ -329,6 +347,6 @@ final class EventSayings {
     }
 
     static String capital(String s) {
-        return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(ES) + s.substring(1);
+        return s.isEmpty() ? s : s.substring(0, 1).toUpperCase(Language.locale()) + s.substring(1);
     }
 }

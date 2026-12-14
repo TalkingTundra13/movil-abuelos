@@ -1,0 +1,47 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="reminder_title">FARMACO</string>
+    <string name="reminder_title_fasting">DIGIUNO</string>
+    <string name="reminder_yes">SÌ</string>
+    <string name="reminder_yes_sub">l’ho già preso</string>
+    <string name="reminder_later">RICORDAMELO</string>
+    <string name="reminder_later_sub">tra 15 minuti</string>
+    <string name="reminder_at_time">%1$s</string>
+    <string name="reminder_fasting_name">OGGI ESAMI A DIGIUNO</string>
+    <string name="reminder_fasting_howto">Puoi bere acqua. Non mangiare.</string>
+    <string name="reminder_fasting_ok">HO CAPITO</string>
+    <string name="reminder_fasting_ok_sub">non mangio nulla</string>
+    <string name="reminder_done_title">BENE, %1$s!</string>
+    <string name="reminder_done_sentence">Ho preso nota.</string>
+    <string name="reminder_later_title">TI AVVISO %1$s</string>
+    <string name="reminder_demo_name">Compressa per la pressione</string>
+    <string name="reminder_demo_howto">Una a colazione</string>
+    <string name="reminder_photo_described">Foto del farmaco o della confezione</string>
+    <string name="reminder_spoken_dose">%1$s, %2$s È ora di prendere %3$s.</string>
+    <string name="reminder_spoken_done">Bene, ho preso nota.</string>
+    <string name="reminder_spoken_later">Va bene, te lo ricordo tra quindici minuti.</string>
+    <string name="reminder_dose_default">il tuo farmaco</string>
+    <string name="reminder_dose_feminine">la %1$s</string>
+    <string name="reminder_dose_named">il tuo farmaco, %1$s</string>
+    <string-array name="reminder_dose_articles">
+        <item>la</item>
+        <item>il</item>
+        <item>lo</item>
+        <item>i</item>
+        <item>le</item>
+        <item>gli</item>
+        <item>un</item>
+        <item>una</item>
+    </string-array>
+    <string-array name="reminder_dose_feminine_words">
+        <item>compressa</item>
+        <item>medicina</item>
+        <item>pomata</item>
+        <item>crema</item>
+        <item>pillola</item>
+        <item>capsula</item>
+        <item>pastiglia</item>
+        <item>dose</item>
+    </string-array>
+    <string name="reminder_spoken_fasting">%1$s, oggi hai gli esami a digiuno. Puoi bere acqua. Non mangiare.</string>
+</resources>

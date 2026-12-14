@@ -474,7 +474,7 @@ public final class InCallActivity extends Activity {
     /** A saved name as written («Paco»); otherwise the number grouped by PhoneFormat, or «NÚMERO OCULTO». */
     private TextView nameLine(String number, AbueloStore.ContactItem contact) {
         if(StatusCenter.privateLock(this))
-            return fixedText("Teléfono", NAME_NUMBER_SP, NAME_NUMBER_COMPACT_SP, Ui.Type.HERO.floorSp, Ui.WEIGHT_HEAVY, R.color.on_night, 1);
+            return fixedText(AppText.get(R.string.phone_label), NAME_NUMBER_SP, NAME_NUMBER_COMPACT_SP, Ui.Type.HERO.floorSp, Ui.WEIGHT_HEAVY, R.color.on_night, 1);
         if (contact != null) {
             Ui.Type hero = Ui.Type.HERO;
             return fixedText(contact.name, hero.regularSp, hero.compactSp, hero.floorSp, hero.weight, R.color.on_night, 1);

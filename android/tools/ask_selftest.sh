@@ -10,7 +10,7 @@ fi
 SRC="src/org/abueloos/os"
 OUT="build/ask-selftest"
 rm -rf "$OUT" && mkdir -p "$OUT"
-javac -encoding UTF-8 --release 11 -d "$OUT" \
+javac -sourcepath src -encoding UTF-8 --release 11 -d "$OUT" \
   "$SRC/AskSafetyRules.java" "$SRC/AskIntents.java" "$SRC/AskSayings.java" "$SRC/AskRss.java" \
   "$SRC/AskForecast.java" tools/AskSelfTest.java
 java -cp "$OUT" org.abueloos.os.AskSelfTest

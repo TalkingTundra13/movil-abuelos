@@ -53,8 +53,8 @@ public final class CallBell extends Service {
     @Override public void onCreate(){
         super.onCreate();instance=this;
         nm=getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel(STATUS,"Disponibilidad de vídeo",2));
-        NotificationChannel calls=new NotificationChannel(RING,"Videollamadas",4);
+        nm.createNotificationChannel(new NotificationChannel(STATUS,AppText.get(R.string.video_available_channel),2));
+        NotificationChannel calls=new NotificationChannel(RING,AppText.get(R.string.video_calls),4);
         calls.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE),
             new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).build());
         calls.enableVibration(true);calls.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);nm.createNotificationChannel(calls);
@@ -64,7 +64,7 @@ public final class CallBell extends Service {
     }
     Notification status(){
         return new Notification.Builder(this,STATUS).setSmallIcon(android.R.drawable.sym_call_incoming)
-            .setContentTitle(ready?"Videollamadas disponibles":"Conectando videollamadas…").setOngoing(true)
+            .setContentTitle(ready?AppText.get(R.string.video_ready):AppText.get(R.string.video_connecting)).setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this,91,new Intent(this,LinesActivity.class),PendingIntent.FLAG_IMMUTABLE)).build();
     }
     @Override public int onStartCommand(Intent i,int flags,int startId){refresh();return START_STICKY;}
@@ -132,12 +132,12 @@ public final class CallBell extends Service {
             PendingIntent answer=PendingIntent.getActivity(this,req+1,contact.intent(this).putExtra("ring",id).putExtra("answer",true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),flags);
             PendingIntent no=PendingIntent.getBroadcast(this,req,new Intent(this,Decline.class).putExtra("ring",id),flags);
             Notification.Builder n=new Notification.Builder(this,RING).setSmallIcon(android.R.drawable.sym_call_incoming)
-                .setContentTitle("Videollamada entrante").setContentText("Tu familia te llama").setCategory(Notification.CATEGORY_CALL)
+                .setContentTitle(AppText.get(R.string.video_incoming)).setContentText(AppText.get(R.string.video_family_call)).setCategory(Notification.CATEGORY_CALL)
                 .setVisibility(Notification.VISIBILITY_PUBLIC).setOngoing(true).setTimeoutAfter(left).setContentIntent(show).setDeleteIntent(no);
             boolean full=Build.VERSION.SDK_INT<34||nm.canUseFullScreenIntent();
             if(full)n.setFullScreenIntent(show,true);
-            if(full&&Build.VERSION.SDK_INT>=31)n.setStyle(Notification.CallStyle.forIncomingCall(new Person.Builder().setName("Tu familia").setImportant(true).build(),no,answer).setIsVideo(true));
-            else n.addAction(0,"Rechazar",no).addAction(0,"Contestar",answer);
+            if(full&&Build.VERSION.SDK_INT>=31)n.setStyle(Notification.CallStyle.forIncomingCall(new Person.Builder().setName(AppText.get(R.string.your_family)).setImportant(true).build(),no,answer).setIsVideo(true));
+            else n.addAction(0,AppText.get(R.string.reject),no).addAction(0,AppText.get(R.string.answer),answer);
             Notification notification=n.build();notification.flags|=Notification.FLAG_INSISTENT;
             ui.postDelayed(timeout,left);
             if(managed){try{startActivity(open);return;}catch(RuntimeException ignored){}}

@@ -21,7 +21,7 @@ final class RemoteFamilyPanel {
     private RemoteFamilyPanel() {}
 
     static void add(Activity a, LinearLayout col, Runnable rerender) {
-        col.addView(header(a, "App de la familia (a distancia)"));
+        col.addView(header(a, AppText.get(R.string.remote_family)));
         addPairing(a, col);
         addButtonsList(a, col, rerender);
         addRecentOrders(a, col);
@@ -31,8 +31,8 @@ final class RemoteFamilyPanel {
     // ---- Data credits (weather and news sources) ----
 
     private static void addCredits(Activity a, LinearLayout col) {
-        col.addView(FamilyPanelViews.paragraph(a, AskWeather.CREDIT
-                + ". Noticias: titulares RSS de El Mundo, ABC o Europa Press."), FamilyPanelViews.params(a, 16));
+        col.addView(FamilyPanelViews.paragraph(a, a.getString(R.string.weather_credit)
+                + AppText.get(R.string.news_sources)), FamilyPanelViews.params(a, 16));
     }
 
     // ---- Pairing code ----
@@ -45,7 +45,7 @@ final class RemoteFamilyPanel {
         box.setPadding(pad, pad, pad, pad);
         box.setBackground(Ui.rounded(a, R.color.attention_bg, 16));
 
-        TextView help = Ui.text(a, "En la app de la familia, toca «Vincular con su móvil» y escribe este código:",
+        TextView help = Ui.text(a, AppText.get(R.string.remote_code),
                 Ui.Type.CAPTION, R.color.attention_ink);
         box.addView(help);
         // The size comes from the autosize range below (18-34 dp), as before.
@@ -57,12 +57,12 @@ final class RemoteFamilyPanel {
         code.setTextIsSelectable(true);
         code.setPadding(0, Ui.dp(a, 12), 0, Ui.dp(a, 12));
         box.addView(code, matchWrap());
-        TextView note = FamilyPanelViews.paragraph(a, "Quien tenga este código puede mandar órdenes a este móvil. "
-                + "No lo compartas fuera de la familia.");
+        TextView note = FamilyPanelViews.paragraph(a, AppText.get(R.string.remote_risk)
+                + AppText.get(R.string.remote_family_only));
         box.addView(note);
-        addBtn(a, box, "Generar un código nuevo", () -> confirmNewCode(a, code));
+        addBtn(a, box, AppText.get(R.string.new_code), () -> confirmNewCode(a, code));
 
-        addBtn(a, col, "Vincular la app de la familia", () -> {
+        addBtn(a, col, AppText.get(R.string.pair_action), () -> {
             if (RemoteStore.pairingCode(a).isEmpty()) RemoteStore.regeneratePairingCode(a);
             code.setText(RemoteSigning.formatCode(RemoteStore.pairingCode(a)));
             box.setVisibility(box.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
@@ -75,15 +75,15 @@ final class RemoteFamilyPanel {
     private static void confirmNewCode(Activity a, TextView code) {
         FamilyActivity panel = a instanceof FamilyActivity ? (FamilyActivity) a : null;
         AlertDialog dialog = new AlertDialog.Builder(a)
-                .setTitle("¿Generar un código nuevo?")
-                .setMessage("La app de la familia dejará de poder mandar órdenes a este móvil "
-                        + "hasta que escribáis el código nuevo en ella.")
-                .setPositiveButton("Sí, generar", (d, w) -> {
+                .setTitle(AppText.get(R.string.confirm_new_code))
+                .setMessage(AppText.get(R.string.remote_stops)
+                        + AppText.get(R.string.remote_until))
+                .setPositiveButton(AppText.get(R.string.generate_yes), (d, w) -> {
                     if (panel != null && !panel.panelOpen()) return;
                     RemoteStore.regeneratePairingCode(a);
                     code.setText(RemoteSigning.formatCode(RemoteStore.pairingCode(a)));
                 })
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(AppText.get(R.string.cancel_action), null)
                 .create();
         // The panel closes it when it locks again (screen off, a call), so it never sits on the gate.
         if (panel != null) panel.showTracked(dialog);
@@ -94,15 +94,15 @@ final class RemoteFamilyPanel {
 
     private static void addButtonsList(Activity a, LinearLayout col, Runnable rerender) {
         List<RemoteStore.CustomButton> buttons = RemoteStore.buttons(a);
-        col.addView(subHeader(a, "Botones propios en inicio (" + buttons.size() + " de "
+        col.addView(subHeader(a, AppText.get(R.string.own_buttons) + buttons.size() + AppText.get(R.string.of_count)
                 + RemoteStore.MAX_BUTTONS + "):"));
         if (buttons.isEmpty()) {
-            col.addView(FamilyPanelViews.paragraph(a, "Ninguno. La familia los pone desde su app."));
+            col.addView(FamilyPanelViews.paragraph(a, AppText.get(R.string.none_buttons)));
             return;
         }
         for (RemoteStore.CustomButton b : buttons) {
             String what = b.isWeb() ? b.url : PackageOps.appLabel(a, b.packageName);
-            addBtn(a, col, "Quitar «" + b.label + "» · " + what, () -> {
+            addBtn(a, col, AppText.get(R.string.remove_button) + b.label + "» · " + what, () -> {
                 RemoteStore.removeButton(a, b.itemId);
                 RemoteState.changed(a);
                 RemoteInventory.requestUploadIfChanged(a);
@@ -115,15 +115,15 @@ final class RemoteFamilyPanel {
 
     private static void addRecentOrders(Activity a, LinearLayout col) {
         List<RemoteStore.RecentOrder> orders = RemoteStore.recentOrders(a);
-        col.addView(subHeader(a, "Últimas órdenes recibidas:"));
+        col.addView(subHeader(a, AppText.get(R.string.recent_orders)));
         if (orders.isEmpty()) {
-            col.addView(FamilyPanelViews.paragraph(a, "Todavía ninguna."));
+            col.addView(FamilyPanelViews.paragraph(a, AppText.get(R.string.no_orders)));
             return;
         }
         SimpleDateFormat hm = new SimpleDateFormat("dd/MM HH:mm", new Locale("es", "ES"));
         for (RemoteStore.RecentOrder o : orders) {
             String line = statusWord(o.status) + " · " + hm.format(new Date(o.atMs)) + " · " + kindName(o.kind)
-                    + (o.target.isEmpty() ? "" : " " + o.target) + "\n" + o.result;
+                    + (o.target.isEmpty() ? "" : " " + o.target) + "\n" + (Language.italian() ? ItalianReceipt.show(o.result) : o.result);
             TextView t = Ui.text(a, line, Ui.Type.CAPTION, R.color.ink);
             int pad = Ui.dp(a, 12);
             t.setPadding(pad, pad, pad, pad);
@@ -137,23 +137,23 @@ final class RemoteFamilyPanel {
     private static String statusWord(String status) {
         switch (status) {
             case RemoteOrder.Outcome.DONE:
-                return "Hecho";
+                return AppText.get(R.string.done_action);
             case RemoteOrder.Outcome.REJECTED:
-                return "Rechazado";
+                return AppText.get(R.string.rejected_action);
             default:
-                return "No se pudo";
+                return AppText.get(R.string.failed_action);
         }
     }
 
     static String kindName(String kind) {
         switch (kind) {
-            case "hide_app": return "Ocultar";
-            case "show_app": return "Mostrar";
-            case "open_app": return "Abrir";
-            case "add_button": return "Poner botón";
-            case "remove_button": return "Quitar botón";
-            case "refresh_apps": return "Actualizar lista";
-            case "set_volume": return "Volumen";
+            case "hide_app": return AppText.get(R.string.hide_action);
+            case "show_app": return AppText.get(R.string.show_action);
+            case "open_app": return AppText.get(R.string.open_action);
+            case "add_button": return AppText.get(R.string.add_action);
+            case "remove_button": return AppText.get(R.string.remove_action);
+            case "refresh_apps": return AppText.get(R.string.refresh_action);
+            case "set_volume": return AppText.get(R.string.volume_label);
             default: return kind;
         }
     }

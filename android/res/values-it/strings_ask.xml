@@ -1,0 +1,38 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="ask_talk">TOCCA E PARLA</string>
+    <string name="ask_q_weather">METEO</string>
+    <string name="ask_q_news">NOTIZIE</string>
+    <string name="ask_q_day">CHE GIORNO È</string>
+    <string name="ask_q_help_1">COSA POSSO</string>
+    <string name="ask_q_help_2">CHIEDERTI</string>
+    <string name="ask_q_help_spoken">Cosa posso chiederti</string>
+    <string name="ask_light_off">SPEGNI LA TORCIA</string>
+    <string name="ask_call_to">CHIAMA %1$s</string>
+    <string name="ask_call_verb">CHIAMA</string>
+    <string name="ask_call_112">CHIAMA IL 112</string>
+    <string name="ask_kicker">TI RISPONDO</string>
+    <string name="ask_page">Pagina %1$d di %2$d</string>
+    <string name="ask_degrees">%1$d°</string>
+    <string name="ask_greeting">Ciao, %1$s. Tocca il pulsante verde e chiedimi quello che vuoi.</string>
+    <string name="ask_greeting_no_name">Ciao. Tocca il pulsante verde e chiedimi quello che vuoi.</string>
+    <string name="ask_listening">Ti ascolto… Quando hai finito, tocca il pulsante verde.</string>
+    <string name="ask_thinking">Sto pensando…</string>
+    <string name="ask_thinking_spoken">Sto pensando. Aspetta un momento.</string>
+    <string name="ask_not_heard">Non ho sentito bene. Tocca il pulsante verde e ripeti, per favore.</string>
+    <string name="ask_no_mic">Ora non riesco a sentirti. Tocca uno dei pulsanti qui sotto per avere una risposta.</string>
+    <string name="ask_offline">Non c’è connessione a Internet. Riprova tra poco.</string>
+    <string name="ask_confused">Scusa, non ho capito. Puoi ripetere?</string>
+    <string name="ask_call_tap">Per chiamare, tocca il pulsante verde.</string>
+    <string name="ask_in_call">Ora sei al telefono.</string>
+    <string name="ask_light_is_off">Torcia spenta.</string>
+    <string name="web_default_title">INTERNET</string>
+    <string name="web_offline_1">LA PAGINA</string>
+    <string name="web_offline_2">NON SI APRE</string>
+    <string name="web_offline_s1">Controlla il Wi-Fi</string>
+    <string name="web_offline_s2">e riprova.</string>
+    <string name="web_bad_link_1">IL LINK</string>
+    <string name="web_bad_link_2">NON SI APRE</string>
+    <string name="web_bad_link_s1">Chiedi aiuto</string>
+    <string name="web_bad_link_s2">alla tua famiglia.</string>
+</resources>

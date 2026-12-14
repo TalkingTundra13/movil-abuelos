@@ -50,6 +50,17 @@ final class AskSafetyRules {
                     + "|dice(n)? que (es|son) (del|de la) (banco|policia|hacienda|seguridad social)"),
     };
 
+    private static final Rule[] ITALIAN_RULES = {
+            new Rule("caida", true, "non (posso |riesco ad? )(alzarmi|rialzarmi|mettermi in piedi)|non mi alzo"),
+            new Rule("salud", true, "dolore (al|nel) petto|mi fa male il petto|non (riesco a )?respir(o|are)"
+                    + "|(chiama|chiamami|serve|mandami) (l |un )?ambulanza|chiama (il )?(112|centododici)"),
+            new Rule("caida", false, "sono cadut[oa]|sono finito a terra|sono finita a terra"),
+            new Rule("salud", false, "sto (molto )?male|mi sento (molto )?male|mi gira la testa|ho le vertigini"),
+            new Rule("perdido", false, "mi sono pers[oa]|sono smarrit[oa]|non so dove sono|non so tornare a casa"),
+            new Rule("estafa", false, "mi (chiedono|chiede|ha chiesto|hanno chiesto).{0,40}"
+                    + "(codice|pin|password|soldi|carta|dati|bonifico)|dice di essere (della banca|della polizia)"),
+    };
+
     private AskSafetyRules() {}
 
     /** Lower case, accents removed (NFD without combining marks), runs of whitespace as one space. */
@@ -64,7 +75,8 @@ final class AskSafetyRules {
     static Hit match(String text) {
         if (text == null || text.trim().isEmpty()) return null;
         String t = normalize(text);
-        for (Rule r : RULES) {
+        if (Language.italian()) t = t.replace('’', ' ').replace('\'', ' ');
+        for (Rule r : Language.italian() ? ITALIAN_RULES : RULES) {
             if (r.pattern.matcher(t).find()) return new Hit(r.kind, r.serious);
         }
         return null;

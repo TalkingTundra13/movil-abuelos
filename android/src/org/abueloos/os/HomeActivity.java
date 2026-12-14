@@ -262,7 +262,7 @@ public class HomeActivity extends Activity {
 
     private String configKey() {
         Configuration cfg = getResources().getConfiguration();
-        return cfg.densityDpi + "/" + cfg.fontScale + "/" + cfg.screenWidthDp + "x" + cfg.screenHeightDp;
+        return cfg.densityDpi + "/" + cfg.fontScale + "/" + cfg.screenWidthDp + "x" + cfg.screenHeightDp + "/" + getString(R.string.content_language);
     }
 
     /** Builds the whole page (band or title bar, slot, grid, home key) for the current size. */
@@ -354,9 +354,9 @@ public class HomeActivity extends Activity {
                 }
                 String key = keys.get(i);
                 if("video".equals(key)){
-                    TextView video=Lines.button(this,"Ver a mi familia",0xff16506a,()->{if(takeLaunchSlot())Lines.open(this);});
+                    TextView video=Lines.button(this,AppText.get(R.string.see_family),0xff16506a,()->{if(takeLaunchSlot())Lines.open(this);});
                     video.setCompoundDrawables(null,Ui.icon(this,R.drawable.ic_family_restroom,R.color.on_action,38),null,null);
-                    video.setContentDescription("Videollamadas con mi familia");
+                    video.setContentDescription(AppText.get(R.string.family_video_calls));
                     video.setAutoSizeTextTypeUniformWithConfiguration(16,24,1,1);
                     row.addView(video,lp);continue;
                 }

@@ -8,7 +8,6 @@ import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.util.Log;
 
-import java.util.Locale;
 
 /**
  * PREGUNTAR: the torch (camera flash as a lamp) and a slower voice for «repite».
@@ -60,8 +59,22 @@ final class AskDevice {
             slowPending = spoken;
             slowTts = new TextToSpeech(c.getApplicationContext(), status -> {
                 synchronized (AskDevice.class) {
-                    if (status != TextToSpeech.SUCCESS || slowTts == null) return;
-                    slowTts.setLanguage(new Locale("es", "ES"));
+                    if (slowTts == null) return;
+                    if (status != TextToSpeech.SUCCESS) {
+                        slowPending = null;
+                        slowTts.shutdown();
+                        slowTts = null;
+                        return;
+                    }
+                    boolean available;
+                    try { available = VoiceSpeaker.selectOfflineVoice(slowTts); }
+                    catch (RuntimeException unavailable) { available = false; }
+                    if (!available) {
+                        slowPending = null;
+                        slowTts.shutdown();
+                        slowTts = null;
+                        return;
+                    }
                     slowTts.setSpeechRate(SLOW_RATE);
                     slowReady = true;
                     if (slowPending != null) say(slowPending);
@@ -76,7 +89,13 @@ final class AskDevice {
     }
 
     private static void say(String text) {
-        slowTts.speak(text, TextToSpeech.QUEUE_FLUSH, new Bundle(), "ask_slow");
+        try {
+            if (!VoiceSpeaker.offlineForLanguage(slowTts.getVoice())
+                    && !VoiceSpeaker.selectOfflineVoice(slowTts)) return;
+            slowTts.speak(text, TextToSpeech.QUEUE_FLUSH, new Bundle(), "ask_slow");
+        } catch (RuntimeException ignored) {
+            // Keep the text on screen if the offline engine becomes unavailable.
+        }
     }
 
     static synchronized void stopSlow() {

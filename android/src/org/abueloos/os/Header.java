@@ -14,7 +14,6 @@ import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Locale;
 
 /**
  * The home band (§5.5), on night: the big clock with the battery (icon + number, nothing else)
@@ -23,7 +22,6 @@ import java.util.Locale;
  * panel (HomeActivity refuses during a call). The battery is never spoken from here.
  */
 final class Header {
-    private static final Locale SPANISH = new Locale("es", "ES");
     private static final int PAD_SIDE_DP = 12;
     private static final int PAD_VERT_DP = 4;
     /** 8 dp, not 12: at 360 (and 400) a 12 dp gap cuts «30 de septiembre» / «POR LA MAÑANA». */
@@ -141,10 +139,10 @@ final class Header {
         Calendar now = Calendar.getInstance();
         // es-ES writes «8:05», not «08:05»: the leading zero costs 20 dp the right column needs.
         String pattern = DateFormat.is24HourFormat(c) ? "H:mm" : "h:mm";
-        clock.setText(new SimpleDateFormat(pattern, SPANISH).format(now.getTime()));
-        String day = new SimpleDateFormat("EEEE", SPANISH).format(now.getTime());
-        weekday.setText(day.substring(0, 1).toUpperCase(SPANISH) + day.substring(1));
-        date.setText(new SimpleDateFormat("d 'de' MMMM", SPANISH).format(now.getTime()));
+        clock.setText(new SimpleDateFormat(pattern, Language.locale()).format(now.getTime()));
+        String day = new SimpleDateFormat("EEEE", Language.locale()).format(now.getTime());
+        weekday.setText(day.substring(0, 1).toUpperCase(Language.locale()) + day.substring(1));
+        date.setText(new SimpleDateFormat(Language.italian() ? "d MMMM" : "d 'de' MMMM", Language.locale()).format(now.getTime()));
         dayPart.setText(SpokenTime.dayPartPhrase(now));
         left.setContentDescription(spokenNow(now));
     }

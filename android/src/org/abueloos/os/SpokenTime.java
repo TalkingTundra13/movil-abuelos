@@ -32,12 +32,15 @@ public final class SpokenTime {
 
     /** «Son las cinco y cuarto de la tarde. Hoy es martes, 8 de diciembre.» */
     public static String now(Calendar now) {
+        if (Language.italian()) return timeSentence(now) + " Oggi è "
+                + new SimpleDateFormat("EEEE d MMMM", Locale.ITALY).format(now.getTime()) + ".";
         String day = new SimpleDateFormat("EEEE, d 'de' MMMM", SPANISH).format(now.getTime());
         return timeSentence(now) + " Hoy es " + day + ".";
     }
 
     /** «Son las cinco y cuarto de la tarde.» / «Es la una y media de la tarde.» */
     public static String timeSentence(Calendar when) {
+        if (Language.italian()) return ItalianTime.sentence(when.get(Calendar.HOUR_OF_DAY), when.get(Calendar.MINUTE));
         String t = time(when);
         String verb = t.startsWith("la una") ? "Es " : "Son ";
         return verb + t + ".";
@@ -45,6 +48,7 @@ public final class SpokenTime {
 
     /** «las cinco y cuarto de la tarde», «las doce y media del mediodía». */
     public static String time(Calendar when) {
+        if (Language.italian()) return ItalianTime.time(when.get(Calendar.HOUR_OF_DAY), when.get(Calendar.MINUTE), true);
         int h = when.get(Calendar.HOUR_OF_DAY);
         int m = when.get(Calendar.MINUTE);
         int shown = m > 30 ? (h + 1) % 24 : h;
@@ -57,12 +61,21 @@ public final class SpokenTime {
     public static String whenPhrase(long millis) {
         Calendar when = Calendar.getInstance();
         when.setTimeInMillis(millis);
-        return relativeDay(when, Calendar.getInstance()) + ", a " + time(when);
+        return relativeDay(when, Calendar.getInstance()) + Language.pick(", a ", ", ") + time(when);
     }
 
     /** «hoy», «ayer», «el lunes» (this past week), «el 30 de noviembre», «el 30 de noviembre de 2025». */
     public static String relativeDay(Calendar when, Calendar now) {
         int days = daysBetween(when, now);
+        if (Language.italian()) {
+            if (days == 0) return "oggi";
+            if (days == 1) return "ieri";
+            if (days == -1) return "domani";
+            if (days > 1 && days <= DAYS_NAMED_BY_WEEKDAY)
+                return new SimpleDateFormat("EEEE", Locale.ITALY).format(when.getTime());
+            String fmt = when.get(Calendar.YEAR) == now.get(Calendar.YEAR) ? "d MMMM" : "d MMMM yyyy";
+            return new SimpleDateFormat(fmt, Locale.ITALY).format(when.getTime());
+        }
         if (days == 0) return "hoy";
         if (days == 1) return "ayer";
         if (days == -1) return "mañana";
@@ -76,6 +89,7 @@ public final class SpokenTime {
 
     /** «MAÑANA» 06:00-12:59, «MEDIODÍA» 13:00-15:29, «TARDE» 15:30-20:59, «NOCHE» 21:00-05:59. */
     public static String dayPartWord(Calendar when) {
+        if (Language.italian()) return ItalianTime.part(when.get(Calendar.HOUR_OF_DAY));
         switch (dayPart(when)) {
             case 0: return WORD_MORNING;
             case 1: return WORD_MIDDAY;
@@ -86,6 +100,7 @@ public final class SpokenTime {
 
     /** «POR LA MAÑANA», «A MEDIODÍA», «POR LA TARDE», «POR LA NOCHE» (same ranges as dayPartWord). */
     public static String dayPartPhrase(Calendar when) {
+        if (Language.italian()) return ItalianTime.part(when.get(Calendar.HOUR_OF_DAY));
         switch (dayPart(when)) {
             case 0: return PHRASE_MORNING;
             case 1: return PHRASE_MIDDAY;

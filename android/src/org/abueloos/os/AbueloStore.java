@@ -123,8 +123,13 @@ public final class AbueloStore {
         return prefs(c).edit().putBoolean("direct_wake",on).commit();
     }
 
+    // Avoid inventing a name or gender when no profile has been entered.
+    static String greetingName(Context c) {
+        return Language.italian() ? prefs(c).getString("elder_name", "") : elderName(c);
+    }
+
     public static String elderName(Context c) {
-        return prefs(c).getString("elder_name", "Abuelo");
+        return prefs(c).getString("elder_name", AppText.get(R.string.elder_default));
     }
 
     public static void setElderProfile(Context c, String elderId, String name, String secretWord) {
@@ -304,8 +309,8 @@ public final class AbueloStore {
                     JSONObject o = arr.getJSONObject(i);
                     list.add(new ContactItem(c,
                             o.optString("id", String.valueOf(i)),
-                            o.optString("name", "Familiar"),
-                            o.optString("relation", "Familia"),
+                            o.optString("name", AppText.get(R.string.contact_default)),
+                            o.optString("relation", AppText.get(R.string.group_family)),
                             o.optString("phone", ""),
                             o.optString("photoPath", ""),
                             // Lists saved before the index existed held ARGB: their colour was the position's.
@@ -317,9 +322,9 @@ public final class AbueloStore {
             } catch (JSONException ignored) {}
         }
         if (list.isEmpty()) {
-            list.add(new ContactItem(c, "1", "Hijos", "Familia", "", "", 0, true, false));
-            list.add(new ContactItem(c, "2", "Nietos", "Familia", "", "", 1, true, false));
-            list.add(new ContactItem(c, "3", "Casa", "Familia", "", "", 2, true, false));
+            list.add(new ContactItem(c, "1", AppText.get(R.string.symbol_children), AppText.get(R.string.group_family), "", "", 0, true, false));
+            list.add(new ContactItem(c, "2", AppText.get(R.string.symbol_grandchildren), AppText.get(R.string.group_family), "", "", 1, true, false));
+            list.add(new ContactItem(c, "3", AppText.get(R.string.symbol_home), AppText.get(R.string.group_family), "", "", 2, true, false));
         }
         return list;
     }
@@ -383,7 +388,7 @@ public final class AbueloStore {
                     list.add(new ReminderItem(
                             o.optString("id", String.valueOf(i)),
                             o.optString("timeHm", "15:00"),
-                            o.optString("title", "Medicina"),
+                            o.optString("title", AppText.get(R.string.dose_default)),
                             o.optString("boxPhotoPath", ""),
                             o.optString("voicePath", ""),
                             o.optBoolean("fastingAlert", false),
@@ -464,7 +469,7 @@ public final class AbueloStore {
                 for (int i = 0; i < arr.length(); i++) {
                     JSONObject o = arr.getJSONObject(i);
                     list.add(new GeofenceZone(
-                            o.optString("name", "Parroquia"),
+                            o.optString("name", AppText.get(R.string.parish)),
                             o.optString("kind", "church"),
                             o.optDouble("lat", 0),
                             o.optDouble("lon", 0),

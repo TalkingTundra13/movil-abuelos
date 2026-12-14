@@ -48,7 +48,7 @@ final class AskSayings {
 
         Notice(boolean call, String who, String timeHm, int count, String body) {
             this.call = call;
-            this.who = who == null || who.trim().isEmpty() ? "un número desconocido" : who.trim();
+            this.who = who == null || who.trim().isEmpty() ? Language.pick("un número desconocido", "un numero sconosciuto") : who.trim();
             this.timeHm = timeHm == null ? "" : timeHm;
             this.count = Math.max(1, count);
             this.body = body == null ? "" : body.trim();
@@ -61,6 +61,7 @@ final class AskSayings {
 
     /** "Son las cinco y cuarto de la tarde.", "Es la una menos diez de la tarde.", "Son las doce de la noche." */
     static String spokenTime(int hour24, int minute) {
+        if (Language.italian()) return ItalianTime.sentence(hour24, minute);
         int shown = minute > 30 ? (hour24 + 1) % 24 : hour24;
         int h12 = shown % 12 == 0 ? 12 : shown % 12;
         StringBuilder sb = new StringBuilder(h12 == 1 ? "Es la una" : "Son las " + HOURS[h12]);
@@ -90,6 +91,7 @@ final class AskSayings {
 
     /** "Hoy es martes, 8 de diciembre de 2026." plus the holiday of today or tomorrow, if any. */
     static String spokenDate(LocalDate today) {
+        if (Language.italian()) return ItalianTime.date(today);
         StringBuilder sb = new StringBuilder("Hoy es ").append(dayName(today)).append(", ")
                 .append(today.getDayOfMonth()).append(" de ").append(MONTHS[today.getMonthValue() - 1])
                 .append(" de ").append(today.getYear()).append('.');
@@ -104,11 +106,13 @@ final class AskSayings {
     }
 
     static String dayName(LocalDate d) {
+        if (Language.italian()) return d.getDayOfWeek().getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ITALY);
         return WEEKDAYS[d.getDayOfWeek().getValue() - 1];
     }
 
     /** "Buenos días" until 13:59, "Buenas tardes" until 20:59, then "Buenas noches". */
     static String greeting(int hour24) {
+        if (Language.italian()) return hour24 >= 5 && hour24 < 17 ? "Buongiorno" : "Buonasera";
         if (hour24 >= 6 && hour24 < 14) return "Buenos días";
         if (hour24 >= 14 && hour24 < 21) return "Buenas tardes";
         return "Buenas noches";
@@ -156,24 +160,24 @@ final class AskSayings {
 
     /** Today's reminders, in time order, saying which ones she already confirmed. */
     static String pills(List<Pill> today, LocalDateTime now) {
-        if (today.isEmpty()) return "Hoy no tienes ningún aviso de medicinas apuntado.";
+        if (today.isEmpty()) return Language.pick("Hoy no tienes ningún aviso de medicinas apuntado.", "Oggi non hai promemoria per i farmaci.");
         List<String> parts = new ArrayList<>();
         for (Pill p : today) {
-            String when = "a " + clock(p.hour, p.minute);
+            String when = Language.pick("a ", "") + clock(p.hour, p.minute);
             boolean past = p.hour * 60 + p.minute <= now.getHour() * 60 + now.getMinute();
             if (p.fasting) {
-                parts.add(capitalize(when) + ", " + p.title + ": recuerda ir en ayunas");
+                parts.add(capitalize(when) + ", " + p.title + Language.pick(": recuerda ir en ayunas", ", ricordati di andare a digiuno"));
             } else if (p.confirmed) {
-                parts.add(capitalize(when) + ", " + p.title + ": ya me dijiste que te la tomaste");
+                parts.add(capitalize(when) + ", " + p.title + Language.pick(": ya me dijiste que te la tomaste", ", hai già confermato di aver preso il farmaco"));
             } else if (past) {
-                parts.add(capitalize(when) + ", " + p.title + ": no me consta que te la hayas tomado");
+                parts.add(capitalize(when) + ", " + p.title + Language.pick(": no me consta que te la hayas tomado", ", non ho ricevuto la conferma"));
             } else {
-                parts.add(capitalize(when) + ", " + p.title + ": todavía no te toca");
+                parts.add(capitalize(when) + ", " + p.title + Language.pick(": todavía no te toca", ", non è ancora ora"));
             }
         }
-        String head = today.size() == 1 ? "Hoy tienes un aviso. " : "Hoy tienes " + today.size() + " avisos. ";
+        String head = today.size() == 1 ? Language.pick("Hoy tienes un aviso. ", "Oggi hai un promemoria. ") : Language.pick("Hoy tienes ", "Oggi hai ") + today.size() + Language.pick(" avisos. ", " promemoria. ");
         String tail = anyMissed(today, now)
-                ? " Si tienes dudas, no tomes otra sin preguntar a tu familia." : "";
+                ? Language.pick(" Si tienes dudas, no tomes otra sin preguntar a tu familia.", " Se hai dubbi, chiedi alla tua famiglia prima di prendere un’altra dose.") : "";
         return head + String.join(". ", parts) + "." + tail;
     }
 
@@ -188,6 +192,7 @@ final class AskSayings {
 
     /** "las nueve", "las tres y media", "la una y diez": the time without the part of day, for lists. */
     static String clock(int hour24, int minute) {
+        if (Language.italian()) return ItalianTime.time(hour24, minute, true);
         String t = spokenTime(hour24, minute);
         String core = t.startsWith("Es la ") ? "la " + t.substring("Es la ".length())
                 : "las " + t.substring("Son las ".length());
@@ -197,21 +202,21 @@ final class AskSayings {
     // ---- Missed calls and messages ----
 
     static String notices(List<Notice> list, int maxBodies) {
-        if (list.isEmpty()) return "No tienes llamadas perdidas ni mensajes nuevos.";
+        if (list.isEmpty()) return Language.pick("No tienes llamadas perdidas ni mensajes nuevos.", "Non hai chiamate perse né nuovi messaggi.");
         List<String> parts = new ArrayList<>();
         int bodies = 0;
         for (Notice n : list) {
             if (n.call) {
-                String times = n.count > 1 ? n.count + " llamadas perdidas" : "una llamada perdida";
-                parts.add("Tienes " + times + " de " + n.who + (n.timeHm.isEmpty() ? "" : ", a las " + n.timeHm));
+                String times = n.count > 1 ? n.count + Language.pick(" llamadas perdidas", " chiamate perse") : Language.pick("una llamada perdida", "una chiamata persa");
+                parts.add(Language.pick("Tienes ", "Hai ") + times + Language.pick(" de ", " da ") + n.who + (n.timeHm.isEmpty() ? "" : Language.pick(", a las ", ", alle ") + n.timeHm));
             } else if (bodies < maxBodies && !n.body.isEmpty()) {
                 bodies++;
-                parts.add("Mensaje de " + n.who + ". Dice: " + n.body);
+                parts.add(Language.pick("Mensaje de ", "Messaggio da ") + n.who + ". Dice: " + n.body);
             } else {
-                parts.add("Tienes un mensaje de " + n.who);
+                parts.add(Language.pick("Tienes un mensaje de ", "Hai un messaggio da ") + n.who);
             }
         }
-        return String.join(". ", parts) + ". Para devolver la llamada, toca el aviso del inicio.";
+        return String.join(". ", parts) + Language.pick(". Para devolver la llamada, toca el aviso del inicio.", ". Per richiamare, tocca l’avviso nella schermata iniziale.");
     }
 
     /** One short line for the day summary: "Tienes 2 llamadas perdidas y 1 mensaje." or "". */
@@ -224,20 +229,26 @@ final class AskSayings {
         }
         if (calls == 0 && msgs == 0) return "";
         List<String> parts = new ArrayList<>();
-        if (calls > 0) parts.add(calls == 1 ? "una llamada perdida" : calls + " llamadas perdidas");
-        if (msgs > 0) parts.add(msgs == 1 ? "un mensaje" : msgs + " mensajes");
-        return "Tienes " + String.join(" y ", parts) + ". Si quieres, dime «mensajes» y te los leo.";
+        if (calls > 0) parts.add(calls == 1 ? Language.pick("una llamada perdida", "una chiamata persa") : calls + Language.pick(" llamadas perdidas", " chiamate perse"));
+        if (msgs > 0) parts.add(msgs == 1 ? Language.pick("un mensaje", "un messaggio") : msgs + Language.pick(" mensajes", " messaggi"));
+        return Language.pick("Tienes ", "Hai ") + String.join(Language.pick(" y ", " e "), parts) + Language.pick(". Si quieres, dime «mensajes» y te los leo.", ". Di’ «messaggi» per ascoltarli.");
     }
 
     // ---- Help texts ----
 
     static String capabilities(String name) {
+        if (Language.italian()) return (name.isEmpty() ? "Puoi" : name + ", puoi")
+                + " chiedermi l’ora, la data, il meteo, le notizie, gli impegni, i farmaci di oggi o i messaggi. "
+                + "Posso anche chiamare la tua famiglia, accendere la torcia o la radio e dirti dove sei. "
+                + "Tocca il pulsante verde e dimmi cosa vuoi fare.";
         return (name.isEmpty() ? "" : name + ", ") + "puedes pedirme: la hora, qué día es, el tiempo, las noticias, "
                 + "tus medicinas de hoy, tus mensajes, llamar a tu familia, la linterna, la radio "
                 + "o dónde estás. Toca el botón verde y dímelo con tus palabras.";
     }
 
     static String fallback() {
+        if (Language.italian()) return "Non ho capito. Prova a dire «che ore sono», «meteo» o «chiama» e il nome della persona. "
+                + "Tocca il pulsante verde per riprovare.";
         return "Eso no lo sé hacer. Puedo decirte la hora, el tiempo y las noticias, "
                 + "recordarte tus medicinas, llamar a tu familia, encender la linterna o decirte dónde estás. "
                 + "Toca el botón verde y pídemelo.";

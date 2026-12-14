@@ -116,13 +116,24 @@ final class AskRss {
     }
 
     static boolean isGrim(String t) {
-        String low = t.toLowerCase(new Locale("es", "ES"));
+        String low = t.toLowerCase(Language.locale());
+        if (Language.italian()) {
+            for (String word : new String[]{"uccis","morto","morti","morta","morte","omicid","strage","attentat",
+                    "accoltell","cadaver","suicid","violent","violenz","stupro","massacr","sparatoria","bombard"})
+                if (low.contains(word)) return true;
+        }
         for (String g : GRIM) if (low.contains(g)) return true;
         return false;
     }
 
     /** The headlines as one slow reading: numbered, with a pause between them. */
     static String spoken(List<String> titles, String source) {
+        if (Language.italian()) {
+            if (titles.isEmpty()) return "Non riesco a leggere le notizie. Riprova tra poco.";
+            StringBuilder headlines = new StringBuilder("Le notizie di ").append(source).append(". ");
+            for (String title : titles) headlines.append(title).append(". ");
+            return headlines.append("Per ascoltarle di nuovo, di’ «ripeti».").toString();
+        }
         if (titles.isEmpty()) return "Ahora mismo no puedo traer las noticias. Prueba dentro de un rato.";
         StringBuilder sb = new StringBuilder("Las noticias de ").append(source).append(". ");
         String[] ordinals = {"Primera", "Segunda", "Tercera", "Cuarta", "Quinta"};

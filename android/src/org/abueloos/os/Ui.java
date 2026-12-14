@@ -145,6 +145,10 @@ public final class Ui {
         return null;
     }
 
+    static boolean shortItalianLabels(Context c) {
+        return Language.italian() && (usableSizeDp(c)[0] < 385 || fontScale(c) > 1f || isTiny(c));
+    }
+
     /** The 360x760 class: usable height under 820 dp or width under 400 dp. */
     public static boolean isCompact(Context c) {
         int[] s = usableSizeDp(c);
@@ -653,9 +657,9 @@ public final class Ui {
         if (src == null && name != null) {
             String lower = name.toLowerCase();
             int resId = 0;
-            if (lower.contains("hij")) {
+            if (lower.contains("hij") || (Language.italian() && lower.startsWith("figli"))) {
                 resId = R.drawable.nb_avatar_hijos;
-            } else if (lower.contains("niet")) {
+            } else if (lower.contains("niet") || (Language.italian() && lower.startsWith("nipot"))) {
                 resId = R.drawable.nb_avatar_nietos;
             } else if (lower.contains("casa") || lower.contains("hogar")) {
                 resId = R.drawable.nb_avatar_casa;

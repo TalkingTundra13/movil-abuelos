@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="radio_title">RADIO</string>
+    <string name="radio_station_rne">RADIO NACIONAL</string>
+    <string name="radio_station_cope">CADENA COPE</string>
+    <string name="radio_station_ser">CADENA SER</string>
+    <string name="radio_station_clasica">RADIO CLÁSICA</string>
+    <string name="radio_phrase_rne">Radio Nacional</string>
+    <string name="radio_phrase_cope">Cadena COPE</string>
+    <string name="radio_phrase_ser">Cadena SER</string>
+    <string name="radio_phrase_clasica">Radio Clásica</string>
+    <string name="radio_playing_chip">IN ASCOLTO</string>
+    <string name="radio_state_playing">in ascolto</string>
+    <string name="radio_stop">SPEGNI LA RADIO</string>
+    <string name="radio_idle_1">Tocca una stazione</string>
+    <string name="radio_idle_2">per ascoltarla.</string>
+    <string name="radio_tuning_1">Sto cercando</string>
+    <string name="radio_tuning_2">%1$s…</string>
+    <string name="radio_playing_1">Stai ascoltando</string>
+    <string name="radio_playing_2">%1$s.</string>
+    <string name="radio_cut_1">Audio interrotto.</string>
+    <string name="radio_buffering_2">Aspetta un momento…</string>
+    <string name="radio_reconnecting_2">Riprovo…</string>
+    <string name="radio_no_internet_1">Manca Internet.</string>
+    <string name="radio_no_internet_2">Aspetta un momento.</string>
+    <string name="radio_weak_wifi_1">Il Wi-Fi è debole.</string>
+    <string name="radio_weak_wifi_2">Avvicinati al router.</string>
+    <string name="radio_weak_wifi_2_tiny">Avvicinati al router.</string>
+    <string name="radio_failed_1">Non riesco ad avviarla.</string>
+    <string name="radio_failed_2">Riprova più tardi.</string>
+    <string name="radio_paused_1">La radio è in pausa</string>
+    <string name="radio_paused_call_2">finché non riagganci.</string>
+    <string name="radio_paused_other_2">per un momento.</string>
+    <string name="radio_auto_off_1">Si spegnerà %1$s</string>
+    <string name="radio_auto_off_2">%1$s.</string>
+    <string name="radio_in_call_1">Ora non puoi.</string>
+    <string name="radio_in_call_2">Sei al telefono.</string>
+    <string name="radio_in_call_2_tiny">Sei al telefono.</string>
+    <string name="radio_spoken_tuning">Sto cercando %1$s.</string>
+    <string name="radio_spoken_stopped">Ho spento la radio.</string>
+    <string name="radio_spoken_already_off">La radio è già spenta.</string>
+    <string name="radio_spoken_already_playing">Stai già ascoltando %1$s. La radio si spegnerà %2$s.</string>
+    <string name="radio_spoken_in_call">Ora sei al telefono.</string>
+    <string name="radio_spoken_failed">Non riesco ad accendere la radio. Riprova più tardi.</string>
+    <string name="radio_spoken_failed_weak_wifi">Non riesco ad accendere la radio. Il Wi-Fi è debole. Avvicinati al router.</string>
+</resources>

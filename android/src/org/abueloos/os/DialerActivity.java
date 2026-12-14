@@ -212,9 +212,9 @@ public final class DialerActivity extends Activity {
             content.addView(dial, rowParams(Key.Size.SECONDARY.heightPx(this), gap));
         } else {
             LinearLayout actions = new LinearLayout(this);
-            dial.setLabel("MARCAR");
+            dial.setLabel(AppText.get(R.string.dial_short));
             actions.addView(dial,new LinearLayout.LayoutParams(0,-1,1));
-            Key video = Ui.key(this,Key.Kind.OPEN,Key.Size.SECONDARY,0,"VIDEOLLAMADA",null,
+            Key video = Ui.key(this,Key.Kind.OPEN,Key.Size.SECONDARY,0,AppText.get(R.string.video_call),null,
                     () -> Lines.open(this));
             video.setLabelSize(22f,15f);
             LinearLayout.LayoutParams vp=new LinearLayout.LayoutParams(0,-1,1.35f);

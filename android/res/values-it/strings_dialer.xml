@@ -1,0 +1,37 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="dialer_title_list">CHIAMA</string>
+    <string name="dialer_title_keypad">COMPONI</string>
+    <string name="dialer_card_call">CHIAMA</string>
+    <string name="dialer_card_description">Chiama %1$s</string>
+    <string name="dialer_dial_number">COMPONI UN NUMERO</string>
+    <string name="dialer_no_numbers">LA TUA FAMIGLIA NON HA ANCORA INSERITO I NUMERI</string>
+    <string name="dialer_no_numbers_spoken">La tua famiglia non ha ancora inserito i numeri.</string>
+    <string name="dialer_calling_spoken">Sto chiamando %1$s.</string>
+    <string name="dialer_delete">CANCELLA</string>
+    <string name="dialer_call_now">CHIAMA ORA</string>
+    <string name="dialer_back_to_list">TORNA ALL’ELENCO</string>
+    <string name="dialer_display_empty_description">Non hai ancora digitato un numero</string>
+    <string name="dialer_missing_digits_spoken">Mancano alcune cifre.</string>
+    <string name="dialer_nothing_to_delete_spoken">Non ci sono cifre da cancellare.</string>
+    <string name="dialer_foreign_spoken">Il numero non è spagnolo.</string>
+    <string name="dialer_readback_spoken">Chiamo il %1$s.</string>
+    <string name="dialer_code_refused_spoken">Non posso comporre questo codice. Chiedi aiuto alla tua famiglia.</string>
+    <string name="dialer_in_call_spoken">Sei già al telefono.</string>
+    <string name="dialer_call_failed_spoken">Non sono riuscito a chiamare.</string>
+    <string-array name="dialer_digit_names">
+        <item>zero</item>
+        <item>uno</item>
+        <item>due</item>
+        <item>tre</item>
+        <item>quattro</item>
+        <item>cinque</item>
+        <item>sei</item>
+        <item>sette</item>
+        <item>otto</item>
+        <item>nove</item>
+    </string-array>
+    <string name="dialer_star_spoken">asterisco</string>
+    <string name="dialer_hash_spoken">cancelletto</string>
+    <string name="dialer_plus_spoken">più</string>
+</resources>

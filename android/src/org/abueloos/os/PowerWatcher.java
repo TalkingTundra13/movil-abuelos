@@ -238,7 +238,7 @@ final class PowerWatcher extends BroadcastReceiver {
     }
 
     private static String lowBatterySentence(Context c) {
-        String name = firstName(AbueloStore.elderName(c));
+        String name = firstName(AbueloStore.greetingName(c));
         return name.isEmpty() ? c.getString(R.string.power_low) : c.getString(R.string.power_low_named, name);
     }
 
@@ -248,7 +248,7 @@ final class PowerWatcher extends BroadcastReceiver {
         String t = full.trim();
         int space = t.indexOf(' ');
         String first = space > 0 ? t.substring(0, space) : t;
-        return "Abuelo".equalsIgnoreCase(first) ? "" : first;
+        return AppText.get(R.string.elder_default).equalsIgnoreCase(first) ? "" : first;
     }
 
     /**

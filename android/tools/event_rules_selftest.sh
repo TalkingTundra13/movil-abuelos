@@ -11,7 +11,7 @@ fi
 SRC="src/org/abueloos/os"
 OUT="build/event-rules-selftest"
 rm -rf "$OUT" && mkdir -p "$OUT"
-javac -encoding UTF-8 --release 11 -Xlint:all -d "$OUT" \
+javac -sourcepath src -encoding UTF-8 --release 11 -Xlint:all -d "$OUT" \
   "$SRC/RemoteSigning.java" "$SRC/SpokenTime.java" "$SRC/EventText.java" "$SRC/EventSigning.java" \
   "$SRC/EventRules.java" "$SRC/EventSayings.java" "$SRC/EventRefusals.java" "$SRC/EventHold.java" \
   tools/EventRulesSelfTest.java

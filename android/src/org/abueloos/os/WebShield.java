@@ -302,7 +302,7 @@ final class WebShield {
         switch (v) {
             case LOAD:
                 adjustText(w,url);
-                if(youtube(url))w.loadUrl(url,java.util.Collections.singletonMap("Accept-Language","es-ES,es;q=0.9"));
+                if(youtube(url))w.loadUrl(url,java.util.Collections.singletonMap("Accept-Language", Language.italian() ? "it-IT,it;q=0.9" : "es-ES,es;q=0.9"));
                 else w.loadUrl(url);
                 return;
             case UPGRADE:

@@ -37,7 +37,6 @@ final class AskListener {
         void onUnavailable();
     }
 
-    private static final String LANG = "es-ES";
     /** Older people pause mid-sentence: allow a longer silence before ending (hint; some engines ignore it). */
     private static final long END_SILENCE_MS = 2_000L;
     private static final int ERROR_LANGUAGE_NOT_SUPPORTED = 12;
@@ -135,8 +134,8 @@ final class AskListener {
     private static Intent intent(boolean preferOffline) {
         return new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, LANG)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, LANG)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Language.locale().toLanguageTag())
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, Language.locale().toLanguageTag())
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, preferOffline)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)

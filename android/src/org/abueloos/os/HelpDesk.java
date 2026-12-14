@@ -24,18 +24,18 @@ final class HelpDesk {
     static void inbox(Activity a,LinearLayout box,Line l){
         HelpDesk h=requests.get(l.id);
         if(h==null||h.until<=SystemClock.elapsedRealtime())return;
-        TextView view=button(a,"Ver petición de ayuda",0xff9a3420,()->{
+        TextView view=button(a,AppText.get(R.string.assist_view),0xff9a3420,()->{
             if(h.until<=SystemClock.elapsedRealtime()||find(a,l.id)==null||a.getSystemService(KeyguardManager.class).isKeyguardLocked())return;
             ImageView image=new ImageView(a);image.setAdjustViewBounds(true);image.setImageBitmap(h.photo);
-            LinearLayout body=layout(a,"Necesita ayuda con el móvil");
+            LinearLayout body=layout(a,AppText.get(R.string.assist_title));
             if(h.photo!=null){
-                image.setMaxHeight(a.getResources().getDisplayMetrics().heightPixels/3);image.setContentDescription("Tarjeta compartida por tu familiar");
+                image.setMaxHeight(a.getResources().getDisplayMetrics().heightPixels/3);image.setContentDescription(AppText.get(R.string.assist_card));
                 body.addView(image,new LinearLayout.LayoutParams(-1,-2));
             }
             AlertDialog dialog=dialog(a,body);
-            body.addView(button(a,"Videollamar",0xff006557,()->{dialog.dismiss();l.call(a);}));
-            body.addView(button(a,"Cerrar",0xff174776,dialog::dismiss));
-            body.addView(button(a,"Eliminar aviso",0xff843041,()->{dialog.dismiss();clear(a,l.id);a.recreate();}));
+            body.addView(button(a,AppText.get(R.string.video_action),0xff006557,()->{dialog.dismiss();l.call(a);}));
+            body.addView(button(a,AppText.get(R.string.close_action),0xff174776,dialog::dismiss));
+            body.addView(button(a,AppText.get(R.string.delete_notice),0xff843041,()->{dialog.dismiss();clear(a,l.id);a.recreate();}));
             dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             dialog.show();CallBell.ui.postDelayed(dialog::dismiss,h.until-SystemClock.elapsedRealtime());
         });
@@ -45,7 +45,7 @@ final class HelpDesk {
         String id=p.getString("id");
         if(ELDER){
             if("received".equals(p.getString("kind"))&&id.equals(waiting)&&l.id.equals(target)){
-                waiting="";report(c,"Recibido en el móvil de "+l.name+".");
+                waiting="";report(c,AppText.get(R.string.assist_received)+l.name+".");
             }
             return;
         }
@@ -63,14 +63,14 @@ final class HelpDesk {
             bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length);if(bitmap==null)return;
         }
         NotificationManager m=c.getSystemService(NotificationManager.class);
-        m.createNotificationChannel(new NotificationChannel("support-v2","Peticiones de ayuda",4));
+        m.createNotificationChannel(new NotificationChannel("support-v2",AppText.get(R.string.assist_requests),4));
         if(!m.areNotificationsEnabled()||m.getNotificationChannel("support-v2").getImportance()==0)return;
         HelpDesk h=new HelpDesk(id,bitmap,SystemClock.elapsedRealtime()+LIFE);requests.put(l.id,h);
         Context app=c.getApplicationContext();
         CallBell.ui.postDelayed(()->{if(requests.get(l.id)==h)clear(app,l.id);},LIFE);
         Intent open=new Intent(c,LinesActivity.class).putExtra("owner",l.owner);
-        m.notify(l.id,718,new Notification.Builder(c,"support-v2").setContentTitle("Tu familia necesita ayuda")
-            .setContentText("Abre Familia para ver el aviso.").setVisibility(Notification.VISIBILITY_SECRET)
+        m.notify(l.id,718,new Notification.Builder(c,"support-v2").setContentTitle(AppText.get(R.string.assist_family))
+            .setContentText(AppText.get(R.string.assist_open)).setVisibility(Notification.VISIBILITY_SECRET)
             .setSmallIcon(android.R.drawable.ic_dialog_info).setTimeoutAfter(LIFE)
             .setContentIntent(PendingIntent.getActivity(c,l.id.hashCode(),open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT)).build());
         CallBell.send(l.id,"received",id,"","");
@@ -87,12 +87,12 @@ final class HelpDesk {
         if(locked(a))return;
         String[] names=new String[lines.size()];
         for(int i=0;i<names.length;i++)names[i]=lines.get(i).name;
-        LinearLayout box=layout(a,lines.isEmpty()?"Pedir ayuda":"¿A quién aviso?");
+        LinearLayout box=layout(a,lines.isEmpty()?AppText.get(R.string.assist_action):AppText.get(R.string.assist_who));
         AlertDialog dialog=dialog(a,box);
-        box.addView(button(a,"Llamar por teléfono",0xff006557,()->{dialog.dismiss();a.startActivity(new Intent(a,DialerActivity.class));}));
-        if(lines.isEmpty())box.addView(text(a,"Para enviar avisos, tu familia debe vincular su móvil en Videollamadas.",19,0xff123247));
+        box.addView(button(a,AppText.get(R.string.phone_action),0xff006557,()->{dialog.dismiss();a.startActivity(new Intent(a,DialerActivity.class));}));
+        if(lines.isEmpty())box.addView(text(a,AppText.get(R.string.assist_needs_link),19,0xff123247));
         for(Line l:lines)box.addView(button(a,l.name,0xff006557,()->{dialog.dismiss();preview(a,panel,l);}));
-        box.addView(button(a,"Cancelar",0xff184b73,dialog::dismiss));dialog.show();
+        box.addView(button(a,AppText.get(R.string.cancel_action),0xff184b73,dialog::dismiss));dialog.show();
     }
     static LinearLayout layout(Activity a,String label){
         LinearLayout body=new LinearLayout(a);body.setOrientation(1);int pad=dp(a,14);body.setPadding(pad,pad,pad,pad);
@@ -108,7 +108,7 @@ final class HelpDesk {
         if(v instanceof EditText||v instanceof android.webkit.WebView||v instanceof SurfaceView)return false;
         if(v instanceof TextView){
             String s=((TextView)v).getText().toString().toLowerCase(Locale.ROOT);
-            if(s.matches("(?s).*(banc|tarjeta|dinero|cuenta|contrase|clave|código|codigo|password|pin|pago|pagar|transfer|bizum|saldo|médic|medic|pastilla|salud|receta|@|https?:|[0-9]).*"))return false;
+            if(s.matches("(?s).*(banc|tarjeta|dinero|cuenta|contrase|clave|código|codigo|password|pin|pago|pagar|transfer|bizum|saldo|médic|medic|pastilla|salud|receta|soldi|denaro|conto|codice|carta|chiave|paga|bonifico|salute|farmac|pillol|ricetta|@|https?:|[0-9]).*"))return false;
         }
         if(v instanceof ViewGroup){ViewGroup g=(ViewGroup)v;for(int i=0;i<g.getChildCount();i++)if(!safe(g.getChildAt(i)))return false;}
         return true;
@@ -129,29 +129,29 @@ final class HelpDesk {
         final String photo=bytes;
         ImageView image=new ImageView(a);image.setAdjustViewBounds(true);image.setMaxHeight(a.getResources().getDisplayMetrics().heightPixels/3);
         if(!photo.isEmpty()){byte[] raw=android.util.Base64.decode(photo,0);image.setImageBitmap(BitmapFactory.decodeByteArray(raw,0,raw.length));}
-        LinearLayout box=layout(a,"Avisar a "+l.name);
-        box.addView(text(a,"«Necesito ayuda con el móvil». "+(photo.isEmpty()?"Sin imagen por privacidad.":"Vista previa · se borra en diez minutos."),19,0xff10263e));
+        LinearLayout box=layout(a,AppText.get(R.string.assist_to)+l.name);
+        box.addView(text(a,AppText.get(R.string.assist_summary)+(photo.isEmpty()?AppText.get(R.string.assist_no_image):AppText.get(R.string.assist_preview)),19,0xff10263e));
         AlertDialog dialog=dialog(a,box);
         if(!photo.isEmpty()){
-            box.addView(image,new LinearLayout.LayoutParams(-1,-2));image.setContentDescription("Imagen de la tarjeta del asistente");
-            box.addView(button(a,"Enviar con imagen",0xff006557,()->{dialog.dismiss();send(a,l,photo);}));
+            box.addView(image,new LinearLayout.LayoutParams(-1,-2));image.setContentDescription(AppText.get(R.string.assist_photo));
+            box.addView(button(a,AppText.get(R.string.assist_send_photo),0xff006557,()->{dialog.dismiss();send(a,l,photo);}));
         }
-        box.addView(button(a,"Enviar sin foto",0xff184b73,()->{dialog.dismiss();send(a,l,"");}));
-        box.addView(button(a,"Videollamar a "+l.name,0xff006557,()->{dialog.dismiss();l.call(a);}));
-        box.addView(button(a,"Cancelar",0xff843041,dialog::dismiss));dialog.show();
+        box.addView(button(a,AppText.get(R.string.assist_send_text),0xff184b73,()->{dialog.dismiss();send(a,l,"");}));
+        box.addView(button(a,AppText.get(R.string.video_to)+l.name,0xff006557,()->{dialog.dismiss();l.call(a);}));
+        box.addView(button(a,AppText.get(R.string.cancel_action),0xff843041,dialog::dismiss));dialog.show();
     }
     static void send(Activity a,Line l,String photo){
         if(locked(a))return;
-        if(!waiting.isEmpty()){Toast.makeText(a,"Ya hay un aviso pendiente.",1).show();return;}
-        LinearLayout box=layout(a,"Petición de ayuda");
-        TextView status=text(a,"Esperando confirmación…",22,0xff10263e);
+        if(!waiting.isEmpty()){Toast.makeText(a,AppText.get(R.string.assist_pending),1).show();return;}
+        LinearLayout box=layout(a,AppText.get(R.string.assist_request));
+        TextView status=text(a,AppText.get(R.string.assist_wait),22,0xff10263e);
         status.setAccessibilityLiveRegion(1);result=new java.lang.ref.WeakReference<>(status);box.addView(status);
         AlertDialog dialog=dialog(a,box);
-        box.addView(button(a,"Volver",0xff184b73,dialog::dismiss));dialog.show();
+        box.addView(button(a,AppText.get(R.string.back_action),0xff184b73,dialog::dismiss));dialog.show();
         String id=UUID.randomUUID().toString();
-        if(!CallBell.send(l.id,"assist",id,"",photo)){report(a,"Sin conexión. No se envió. Vuelve a intentarlo.");return;}
+        if(!CallBell.send(l.id,"assist",id,"",photo)){report(a,AppText.get(R.string.assist_offline));return;}
         waiting=id;target=l.id;
         Context c=a.getApplicationContext();
-        CallBell.ui.postDelayed(()->{if(id.equals(waiting)){waiting="";report(c,"Sin confirmar. Reintenta o llama por teléfono.");}},12000);
+        CallBell.ui.postDelayed(()->{if(id.equals(waiting)){waiting="";report(c,AppText.get(R.string.assist_unconfirmed));}},12000);
     }
 }

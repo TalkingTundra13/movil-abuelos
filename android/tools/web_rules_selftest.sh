@@ -10,7 +10,7 @@ if [ -d "$BREW/opt/openjdk/libexec/openjdk.jdk/Contents/Home" ]; then
 fi
 OUT="build/web-rules-selftest"
 rm -rf "$OUT" && mkdir -p "$OUT"
-javac -encoding UTF-8 --release 11 -Xlint:all -Werror -d "$OUT" \
+javac -sourcepath src -encoding UTF-8 --release 11 -Xlint:all -Werror -d "$OUT" \
   src/org/abueloos/os/WebRules.java src/org/abueloos/os/WebLookalike.java \
   src/org/abueloos/os/WebPageMarks.java tools/WebRulesSelfTest.java
 java -cp "$OUT" org.abueloos.os.WebRulesSelfTest

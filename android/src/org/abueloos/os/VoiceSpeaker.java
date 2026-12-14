@@ -51,7 +51,7 @@ public final class VoiceSpeaker {
         if (occupied()) return;
         Turn turn = new Turn(c.getApplicationContext(), text, alarm, done);
         current = turn;
-        String path = VoiceBank.find(turn.app.getAssets(), text);
+        String path = Language.italian() ? null : VoiceBank.find(turn.app.getAssets(), text);
         if (path != null) {
             turn.play(player -> {
                 try (AssetFileDescriptor fd = turn.app.getAssets().openFd(path)) {
@@ -190,7 +190,7 @@ public final class VoiceSpeaker {
         void speakNow() {
             MAIN.removeCallbacks(timeout);
             try {
-                if (!offlineSpanish(tts.getVoice()) && !selectOfflineVoice(tts)) {
+                if (!offlineForLanguage(tts.getVoice()) && !selectOfflineVoice(tts)) {
                     discardEngine();
                     end(false);
                     return;
@@ -234,7 +234,7 @@ public final class VoiceSpeaker {
             }
         } catch (RuntimeException ignored) { ready = false; }
         if (!ready) {
-            Log.w(TAG, "Offline Spanish speech unavailable");
+            Log.w(TAG, "Offline voice unavailable for the selected language");
             discardEngine();
         }
         if (current != null && current.player == null) {
@@ -250,9 +250,9 @@ public final class VoiceSpeaker {
         tts = null;
     }
 
-    static boolean offlineSpanish(Voice voice) {
+    static boolean offlineForLanguage(Voice voice) {
         if (voice == null || voice.getLocale() == null ||
-                !"es".equalsIgnoreCase(voice.getLocale().getLanguage()) ||
+                !Language.locale().getLanguage().equalsIgnoreCase(voice.getLocale().getLanguage()) ||
                 voice.isNetworkConnectionRequired()) return false;
         Set<String> features = voice.getFeatures();
         return features == null || !features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED);
@@ -260,19 +260,19 @@ public final class VoiceSpeaker {
 
     static boolean selectOfflineVoice(TextToSpeech tts) {
         Set<Voice> voices = tts.getVoices();
-        if (voices == null) return offlineSpanish(tts.getVoice());
+        if (voices == null) return offlineForLanguage(tts.getVoice());
         java.util.List<Voice> candidates = new java.util.ArrayList<>();
-        for (Voice voice : voices) if (offlineSpanish(voice)) candidates.add(voice);
+        for (Voice voice : voices) if (offlineForLanguage(voice)) candidates.add(voice);
         candidates.sort(java.util.Comparator.comparingInt(VoiceSpeaker::score).reversed()
                 .thenComparing(Voice::getName));
         for (Voice voice : candidates) {
-            if (tts.setVoice(voice) == TextToSpeech.SUCCESS && offlineSpanish(tts.getVoice())) return true;
+            if (tts.setVoice(voice) == TextToSpeech.SUCCESS && offlineForLanguage(tts.getVoice())) return true;
         }
-        return offlineSpanish(tts.getVoice());
+        return offlineForLanguage(tts.getVoice());
     }
 
     private static int score(Voice voice) {
-        return ("ES".equalsIgnoreCase(voice.getLocale().getCountry()) ? 1000 : 0)
+        return (Language.locale().getCountry().equalsIgnoreCase(voice.getLocale().getCountry()) ? 1000 : 0)
                 + voice.getQuality() + (voice.getName().toLowerCase(Locale.ROOT).contains("neural") ? 50 : 0);
     }
 
@@ -310,15 +310,15 @@ public final class VoiceSpeaker {
         java.util.regex.Matcher m = PHONE_IN_SPEECH.matcher(text);
         StringBuffer out = new StringBuffer();
         while (m.find()) {
-            String digits = m.group(1).replaceAll("[^0-9]", "");
-            if (digits.length() == 11 && digits.startsWith("34")) {
+            String digits = (Language.italian() ? m.group() : m.group(1)).replaceAll("[^0-9]", "");
+            if (!Language.italian() && digits.length() == 11 && digits.startsWith("34")) {
                 digits = digits.substring(2);
             }
             if (digits.length() >= 6 && digits.length() <= 13) {
                 StringBuilder words = new StringBuilder();
                 for (int i = 0; i < digits.length(); i++) {
                     int d = digits.charAt(i) - '0';
-                    words.append(SPANISH_DIGITS[d]);
+                    words.append(Language.italian() ? ItalianTime.number(d) : SPANISH_DIGITS[d]);
                     if (i < digits.length() - 1) {
                         words.append(((i + 1) % 3 == 0) ? ", " : " ");
                     }

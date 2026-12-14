@@ -108,7 +108,7 @@ public final class AskActivity extends Activity {
     }
 
     private String greeting() {
-        String name = AbueloStore.elderName(this);
+        String name = AbueloStore.greetingName(this);
         if (!AskListener.isAvailable(this)) return getString(R.string.ask_no_mic);
         return name.isEmpty() ? getString(R.string.ask_greeting_no_name) : getString(R.string.ask_greeting, name);
     }
@@ -133,19 +133,19 @@ public final class AskActivity extends Activity {
         turn++;
         if (!AskDevice.isTorchOn()) screen.showQuestions();
         screen.setListening(true);
-        screen.showMessage("Preparando el micrófono…");
+        screen.showMessage(AppText.get(R.string.mic_loading));
     }
 
     @Override public void onRequestPermissionsResult(int code,String[] p,int[] result){
         super.onRequestPermissionsResult(code,p,result);
         if(code==37){
             if(result.length>0&&result[0]==0)handler.postDelayed(()->{if(visible)onTalkPressed();},300);
-            else sayMessage("No puedo oírte sin permiso de micrófono. Usa los botones.");
+            else sayMessage(AppText.get(R.string.mic_denied));
         }
     }
     private final class Heard implements AskListener.Callback {
-        public void ready(){screen.showMessage("Te escucho…");}
-        public void processing(){screen.showMessage("Un momento…");}
+        public void ready(){screen.showMessage(AppText.get(R.string.mic_ready));}
+        public void processing(){screen.showMessage(AppText.get(R.string.mic_wait));}
         @Override
         public void onPartial(String text) {
             screen.showMessage("«" + text + "»");

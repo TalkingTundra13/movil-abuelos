@@ -55,6 +55,10 @@ fi
 
 rm -rf build && mkdir -p build/gen build/classes build/dex build/res-gen
 python3 -I tools/make_assets.py "$PHOTO" build/res-gen
+# The default resources remain Spanish. Give es an explicit match too, so Android
+# with the preferences es, it does not select secondary Italian strings.
+mkdir -p build/res-gen/values-es
+cp res/values/strings*.xml build/res-gen/values-es/
 
 # DEV_LOCAL=1: development build for a local backend. Adds, only to a generated copy of the
 # manifest, a network security config that allows plain http to the emulator host alias and

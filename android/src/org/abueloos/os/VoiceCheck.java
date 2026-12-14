@@ -23,43 +23,43 @@ final class VoiceCheck {
     }
 
     private VoiceCheck(FamilyActivity host) {
-        LinearLayout box = HelpDesk.layout(host, "Voz sin Internet");
+        LinearLayout box = HelpDesk.layout(host, AppText.get(R.string.voice_offline));
         dialog = HelpDesk.dialog(host, box);
-        message = FamilyPanelViews.paragraph(host, "Comprobando las voces de Android…");
+        message = FamilyPanelViews.paragraph(host, AppText.get(R.string.voice_testing));
         box.addView(message);
-        box.addView(Lines.button(host, "Volver", 0xff184b73, dialog::dismiss));
+        box.addView(Lines.button(host, AppText.get(R.string.back_action), 0xff184b73, dialog::dismiss));
         host.showTracked(dialog);
-        main.postDelayed(() -> finish("El motor de voz no ha respondido. Vuelve a probar."), 8000);
+        main.postDelayed(() -> finish(AppText.get(R.string.voice_timeout)), 8000);
         try {
             probe = new TextToSpeech(host.getApplicationContext(), status -> main.post(() -> {
                 if (closed) return;
                 try {
                     if (status == TextToSpeech.SUCCESS) { finish(summary()); return; }
                 } catch (RuntimeException ignored) {}
-                finish("Android no ha podido comprobar las voces instaladas.");
+                finish(AppText.get(R.string.voice_check_failed));
             }));
-        } catch (RuntimeException ignored) { finish("El motor de voz no está disponible."); }
+        } catch (RuntimeException ignored) { finish(AppText.get(R.string.voice_unavailable)); }
     }
 
     private String summary() {
-        int spain = 0, other = 0;
+        int preferred = 0, other = 0;
         Set<Voice> voices = probe.getVoices();
         if (voices != null) for (Voice v : voices) {
-            if (!VoiceSpeaker.offlineSpanish(v)) continue;
-            if ("ES".equalsIgnoreCase(v.getLocale().getCountry())) spain++;
+            if (!VoiceSpeaker.offlineForLanguage(v)) continue;
+            if (Language.locale().getCountry().equalsIgnoreCase(v.getLocale().getCountry())) preferred++;
             else other++;
         }
-        String counts = voices == null ? "Android no indica el número de voces." :
-                "Español de España · " + spain + "\nOtros acentos del español · " + other;
+        String counts = voices == null ? AppText.get(R.string.voice_unknown) :
+                AppText.get(R.string.voice_local) + preferred + AppText.get(R.string.voice_other) + other;
         if (!VoiceSpeaker.selectOfflineVoice(probe)) {
-            return counts + "\n\nNo se pudo seleccionar una voz sin Internet. Comprueba en Android que haya una voz en español descargada.";
+            return counts + AppText.get(R.string.voice_missing);
         }
         Voice effective = probe.getVoice();
         String id = effective.getName();
-        if (id == null || !id.matches("(?i)es[-_][a-z]{2}[-_][a-z0-9_-]{1,36}")) id = "";
-        return counts + "\n\nVoz seleccionada · " + effective.getLocale().toLanguageTag()
+        if (id == null || !id.matches("(?i)" + Language.locale().getLanguage() + "[-_][a-z]{2}[-_][a-z0-9_-]{1,36}")) id = "";
+        return counts + AppText.get(R.string.voice_chosen) + effective.getLocale().toLanguageTag()
                 + (id.isEmpty() ? "" : "\n" + id)
-                + "\n\nEsta voz lee nombres y horas. El reconocimiento del micrófono se comprueba por separado.";
+                + AppText.get(R.string.voice_info);
     }
 
     private void finish(String text) {

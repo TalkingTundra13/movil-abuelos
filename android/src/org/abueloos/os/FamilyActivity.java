@@ -39,7 +39,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Panel de la familia. A 4 s hold on the right of Home's band opens it. During a call it refuses
@@ -51,7 +50,6 @@ import java.util.Locale;
  */
 public class FamilyActivity extends Activity {
     private static final String TAG = "AbueloFamilyAdmin";
-    private static final Locale SPANISH = new Locale("es", "ES");
     private static final String STATE_UNLOCKED = "family_unlocked";
     private static final int DIALER_ROLE_REQUEST = 101;
     private static final int BROWSER_ROLE_REQUEST = 102;
@@ -615,26 +613,26 @@ public class FamilyActivity extends Activity {
 
     private void addWakeOption(LinearLayout col) {
         if(!AbueloDeviceAdminReceiver.canWakeDirectly(this)){
-            col.addView(FamilyPanelViews.paragraph(this,"Inicio directo no disponible. Android protege el móvil con su bloqueo. Al abrir la tapa, desbloquéalo como siempre."));
+            col.addView(FamilyPanelViews.paragraph(this,AppText.get(R.string.direct_locked)));
             return;
         }
         if(!AbueloStore.hasFamilyPin(this)){
-            col.addView(FamilyPanelViews.paragraph(this,"Para cambiar Inicio directo, configura primero el número secreto de Familia."));
+            col.addView(FamilyPanelViews.paragraph(this,AppText.get(R.string.direct_needs_pin)));
             return;
         }
         boolean on=AbueloStore.directWake(this);
-        addButton(col,on?"Inicio directo · activado":"Inicio directo · desactivado",()->{
+        addButton(col,on?AppText.get(R.string.direct_on):AppText.get(R.string.direct_off),()->{
             if(!panelOpen())return;
-            LinearLayout body=HelpDesk.layout(this,on?"¿Usar la pantalla de Android?":"¿Activar Inicio directo?");
+            LinearLayout body=HelpDesk.layout(this,on?AppText.get(R.string.direct_use_android):AppText.get(R.string.direct_enable));
             android.app.AlertDialog dialog=HelpDesk.dialog(this,body);
             body.addView(Lines.text(this,on?
-                "Al despertar, Android podrá pedir deslizar. Esto no crea una contraseña.":
-                "Al despertar se verá AbueloOS sin deslizar. Cualquiera que abra el móvil podrá usarlo. La tapa debe encender la pantalla. Puedes volver aquí para desactivarlo.",18,0xff10263e));
-            body.addView(Lines.button(this,"Cancelar",0xff184b73,dialog::dismiss));
-            body.addView(Lines.button(this,on?"Usar pantalla de Android":"Activar Inicio directo",0xff006557,()->{
+                AppText.get(R.string.direct_swipe):
+                AppText.get(R.string.direct_warning),18,0xff10263e));
+            body.addView(Lines.button(this,AppText.get(R.string.cancel_action),0xff184b73,dialog::dismiss));
+            body.addView(Lines.button(this,on?AppText.get(R.string.use_system_screen):AppText.get(R.string.direct_action),0xff006557,()->{
                 if(!panelOpen()||!dialog.isShowing())return;
                 dialog.dismiss();
-                if(!AbueloDeviceAdminReceiver.applyWake(this,true,!on))toast("Android no permitió el cambio.");
+                if(!AbueloDeviceAdminReceiver.applyWake(this,true,!on))toast(AppText.get(R.string.direct_failed));
                 renderPanel();
             }));
             showTracked(dialog);
@@ -651,7 +649,7 @@ public class FamilyActivity extends Activity {
         addButton(col, getString(R.string.family_pin_change), () -> renderGate(Mode.CREATE));
         long last = AbueloStore.familyPinLastLockout(this);
         if (last > 0) {
-            String when = new SimpleDateFormat("dd/MM HH:mm", SPANISH).format(new Date(last));
+            String when = new SimpleDateFormat("dd/MM HH:mm", Language.locale()).format(new Date(last));
             col.addView(FamilyPanelViews.paragraph(this, getString(R.string.family_pin_last_lockout, when)), panelParams(PANEL_GAP_DP));
         }
     }
@@ -763,7 +761,7 @@ public class FamilyActivity extends Activity {
                     getString(R.string.family_internet_no_room)));
         }
         addBrowserRole(col);
-        addButton(col, "Comprobar voz sin Internet", () -> VoiceCheck.show(this));
+        addButton(col, AppText.get(R.string.check_voice), () -> VoiceCheck.show(this));
         java.util.List<Tile> visible = Tile.homeTiles(this);
         for (Tile app : Tile.OPTIONAL_APPS) {
             if ((app.launchIntent(this) == null && !"youtube".equals(app.key))
@@ -926,7 +924,7 @@ public class FamilyActivity extends Activity {
         PackageManager pm = getPackageManager();
         Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> apps = new ArrayList<>(pm.queryIntentActivities(main, 0));
-        Collator byName = Collator.getInstance(SPANISH);
+        Collator byName = Collator.getInstance(Language.locale());
         apps.sort((a, b) -> byName.compare(a.loadLabel(pm).toString(), b.loadLabel(pm).toString()));
         return apps;
     }

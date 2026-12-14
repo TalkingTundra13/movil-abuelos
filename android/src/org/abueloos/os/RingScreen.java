@@ -33,14 +33,14 @@ public final class RingScreen extends Activity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON|WindowManager.LayoutParams.FLAG_SECURE);
         LinearLayout box=new LinearLayout(this);box.setOrientation(1);box.setGravity(Gravity.CENTER);
         int p=dp(this,18);box.setPadding(p,p*2,p,p*2);box.setBackgroundColor(0xff10263e);
-        String who="Tu familia";
+        String who=AppText.get(R.string.your_family);
         if(!sample&&!getSystemService(KeyguardManager.class).isKeyguardLocked()&&!getSystemService(KeyguardManager.class).isDeviceSecure()){
             Line caller=find(this,CallBell.instance.line);if(caller!=null)who=caller.name;
         }
-        box.addView(text(this,sample?"Prueba de timbre":who,30,0xffffffff));
-        box.addView(text(this,sample?"Sin llamada ni cámara":"Te llaman por vídeo",22,0xffd0efe8));
-        box.addView(button(this,"Contestar",0xff007354,this::answer));
-        box.addView(button(this,"Rechazar",0xffb62840,this::reject));
+        box.addView(text(this,sample?AppText.get(R.string.ring_test):who,30,0xffffffff));
+        box.addView(text(this,sample?AppText.get(R.string.ring_no_call):AppText.get(R.string.incoming_video),22,0xffd0efe8));
+        box.addView(button(this,AppText.get(R.string.answer),0xff007354,this::answer));
+        box.addView(button(this,AppText.get(R.string.reject),0xffb62840,this::reject));
         ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.addView(box);setContentView(scroll);
         if(sample||getIntent().getBooleanExtra("local",false)){
             tone=RingtoneManager.getRingtone(this,RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE));

@@ -31,7 +31,7 @@ public final class VideoActivity extends Activity {
         if(web!=null)web.setVisibility(android.view.View.GONE);
         stop.setVisibility(android.view.View.GONE);
         root.addView(Lines.text(this,text,24,0xffffffff),new LinearLayout.LayoutParams(-1,0,1));
-        TextView back=Lines.button(this,"Volver",0xff16506a,this::leaveScreen);
+        TextView back=Lines.button(this,AppText.get(R.string.back_action),0xff16506a,this::leaveScreen);
         root.addView(back);back.setEnabled(false);back.postDelayed(()->back.setEnabled(true),1300);
     }
     private String watching;
@@ -71,7 +71,7 @@ public final class VideoActivity extends Activity {
                 CallBell service=CallBell.instance;
                 if(service==null||!service.isCurrent(ring)||!id.equals(service.line)){finish();return;}
                 if(android.os.Build.VERSION.SDK_INT>=27){setShowWhenLocked(true);setTurnScreenOn(true);}else getWindow().addFlags(0x00280000);
-                if(getSystemService(android.app.KeyguardManager.class).isKeyguardLocked())cfg.put("name","Tu familia");
+                if(getSystemService(android.app.KeyguardManager.class).isKeyguardLocked())cfg.put("name",AppText.get(R.string.your_family));
                 cfg.put("ticket",new JSONObject().put("id",ring).put("from",service.from).put("left",service.expires-android.os.SystemClock.elapsedRealtime()));
                 cfg.put("answer",getIntent().getBooleanExtra("answer",false));
                 watching=ring;CallBell.ui.postDelayed(guard,300);
@@ -81,13 +81,13 @@ public final class VideoActivity extends Activity {
             String html=page(this);
             web=new WebView(this);
             root.setBackgroundColor(0xff101b32);
-            web.setContentDescription("Videollamada con "+cfg.optString("name","tu familia"));
+            web.setContentDescription(AppText.get(R.string.video_with)+cfg.optString("name",AppText.get(R.string.family_lower)));
             root.addView(web,new LinearLayout.LayoutParams(-1,0,1));
-            stop=Lines.button(this,"Colgar",0xffb71632,()->{
+            stop=Lines.button(this,AppText.get(R.string.end_call),0xffb71632,()->{
                 if(web==null||ended)return;
                 stop.setEnabled(false);
-                web.evaluateJavascript("end('Llamada finalizada.')",null);
-                stop.postDelayed(()->finished("Llamada finalizada."),950);
+                web.evaluateJavascript("end(finishedText)",null);
+                stop.postDelayed(()->finished(AppText.get(R.string.call_ended)),950);
             });
             root.addView(stop);cfg.put("nativeButtons",true);
             WebSettings settings=web.getSettings();
@@ -135,7 +135,7 @@ public final class VideoActivity extends Activity {
             if(granted()&&!isFinishing())r.grant(r.getResources());else r.deny();
         }
     }
-    private void failure(){Toast.makeText(this,"No se pudo abrir la videollamada. Vuelve a intentarlo.",Toast.LENGTH_LONG).show();finish();}
+    private void failure(){Toast.makeText(this,AppText.get(R.string.video_open_error),Toast.LENGTH_LONG).show();finish();}
     private void leaveScreen(){ if(getIntent().hasExtra("ring")){finish();return;} startActivity(new Intent(this,HomeActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP)); finish(); }
     public final class Host {
         @JavascriptInterface public void picked(){runOnUiThread(()->stopRing(false));}
@@ -148,7 +148,7 @@ public final class VideoActivity extends Activity {
     @Override protected void onStop(){
         super.onStop();
         if(pending!=null||watching!=null)return;
-        if(web!=null)web.evaluateJavascript("end('Llamada finalizada.')",null);
+        if(web!=null)web.evaluateJavascript("end(finishedText)",null);
         if(!isChangingConfigurations())finish();
     }
     @Override protected void onDestroy(){
@@ -174,7 +174,7 @@ public final class VideoActivity extends Activity {
                 java.util.Scanner scanner=new java.util.Scanner(in,"UTF-8")) {
                 html=scanner.useDelimiter("\\A").next();
             }
-            return html;
+            return Language.italian() ? html.replace("lang=\"es\"", "lang=\"it\"") : html;
     }
 
 }

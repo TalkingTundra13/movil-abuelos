@@ -27,7 +27,6 @@ import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Aviso (§6.10): one notice at a time on a fixed screen, zero scroll.
@@ -58,7 +57,6 @@ public final class NoticeActivity extends Activity {
     private static final float NUMBER_SP = 36f;
     private static final float NUMBER_COMPACT_SP = 32f;
     private static final float NUMBER_FLOOR_SP = 24f;
-    private static final Locale SPANISH = new Locale("es", "ES");
     /** The notice's own reading waits this long at most for another sentence («Aviso quitado.») to end. */
     private static final long QUIET_WAIT_MAX_MS = 3_000L;
     private static final long QUIET_POLL_MS = 250L;
@@ -473,7 +471,7 @@ public final class NoticeActivity extends Activity {
         final String dial = number;
         final boolean dismiss = dismissOnCall;
         String label = target == null ? getString(R.string.notice_call_verb)
-                : getString(R.string.notice_call_to, target.toUpperCase(SPANISH));
+                : getString(R.string.notice_call_to, target.toUpperCase(Language.locale()));
         Key call = Ui.key(this, Key.Kind.GO, Key.Size.SLOT_B, R.drawable.ic_call, label, null,
                 () -> callNow(dial, dismiss));
         call.setFallbackLabel(getString(R.string.notice_call_verb));

@@ -1,0 +1,39 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="call_ringing">TI CHIAMA</string>
+    <string name="call_dialing">STAI CHIAMANDO</string>
+    <string name="call_dialing_hint">Aspetta che risponda…</string>
+    <string name="call_active">STAI PARLANDO CON</string>
+    <string name="call_holding">CHIAMATA IN ATTESA</string>
+    <string name="call_emergency">EMERGENZA</string>
+    <string name="call_emergency_hint">Di’ dove ti trovi.</string>
+    <string name="call_hidden_number">NUMERO NASCOSTO</string>
+    <string name="call_warn_title">NUMERO SCONOSCIUTO</string>
+    <string name="call_warn_secret">Chiedi la parola segreta.</string>
+    <string name="call_warn_bank">La banca non chiede codici.</string>
+    <string name="call_warn_abroad">Il numero non è spagnolo.</string>
+    <string name="call_answer">RISPONDI</string>
+    <string name="call_decline">RIFIUTA</string>
+    <string name="call_connecting">CONNESSIONE…</string>
+    <string name="call_speaker">VIVAVOCE</string>
+    <string name="call_keypad">TASTIERA</string>
+    <string name="call_hangup">RIAGGANCIA</string>
+    <string name="call_end_local">CHIAMATA FINITA</string>
+    <string name="call_end_remote_named">%1$s HA RIAGGANCIATO</string>
+    <string name="call_end_remote">HA RIAGGANCIATO</string>
+    <string name="call_end_no_answer_named">%1$s NON RISPONDE</string>
+    <string name="call_end_no_answer">NON RISPONDE</string>
+    <string name="call_end_busy_named">%1$s È AL TELEFONO</string>
+    <string name="call_end_busy">OCCUPATO</string>
+    <string name="call_end_failed">CHIAMATA NON RIUSCITA</string>
+    <string name="call_announce_named">Ti chiama %1$s.</string>
+    <string name="call_announce_unknown">Ti chiama un numero che non conosci.</string>
+    <string name="call_said_local">Chiamata finita.</string>
+    <string name="call_said_remote_named">%1$s ha riagganciato.</string>
+    <string name="call_said_remote">Ha riagganciato.</string>
+    <string name="call_said_no_answer_named">%1$s non risponde. Puoi riprovare.</string>
+    <string name="call_said_no_answer">Non risponde. Puoi riprovare.</string>
+    <string name="call_said_busy_named">%1$s è al telefono. Puoi riprovare.</string>
+    <string name="call_said_busy">È occupato. Puoi riprovare.</string>
+    <string name="call_said_failed">Non sono riuscito a chiamare. Controlla se c’è campo e riprova.</string>
+</resources>

@@ -5,7 +5,7 @@ import android.util.Log;
 import java.util.List;
 
 /**
- * PREGUNTAR: three headlines from free Spanish RSS feeds (titles only, no links), kept 30
+ * PREGUNTAR: headlines from public RSS feeds in the active language (titles only, no links), kept 30
  * minutes. Feeds checked on 2026-12-08: El Mundo (53 KB) and ABC (150 KB) portadas first, Europa
  * Press (11 KB) last because its certificate chains to Sectigo's new R46 root and the Android 14
  * emulator failed its TLS handshake (SSLHandshakeException). RTVE's temas_noticias.xml answers but is
@@ -23,6 +23,8 @@ final class AskNews {
             {"Europa Press", "https://www.europapress.es/rss/rss.aspx"},
     };
 
+    private static final String[][] ITALIAN_FEEDS = {{"Rai News", "https://www.rainews.it/rss/tutti"}};
+    private static boolean cachedItalian;
     private static String cachedSpoken;
     private static long cachedAt;
 
@@ -31,8 +33,11 @@ final class AskNews {
     /** The headlines ready to read aloud, or a kind sentence when no feed answered. Network. */
     static synchronized String spoken() {
         long now = System.currentTimeMillis();
+        boolean italian = Language.italian();
+        if (italian != cachedItalian) cachedSpoken = null;
+        cachedItalian = italian;
         if (cachedSpoken != null && now - cachedAt < CACHE_MS) return cachedSpoken;
-        for (String[] feed : FEEDS) {
+        for (String[] feed : italian ? ITALIAN_FEEDS : FEEDS) {
             String xml = AskWeb.get(feed[1], MAX_BYTES);
             if (xml != null && !AskRss.isFresh(xml, now, MAX_FEED_AGE_MS)) {
                 Log.w(AskWeb.TAG, "news: " + feed[0] + " feed is stale, skipped");

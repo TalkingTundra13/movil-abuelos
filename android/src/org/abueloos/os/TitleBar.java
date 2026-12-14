@@ -18,7 +18,6 @@ import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Locale;
 
 /**
  * The bar on top of every sub-screen: the title on the left; the battery, the time and the part of
@@ -26,7 +25,6 @@ import java.util.Locale;
  * turns the left side into a key («VOLVER A LA» / «LLAMADA»...), and the right block never moves.
  */
 public final class TitleBar extends LinearLayout {
-    private static final Locale SPANISH = new Locale("es", "ES");
     private static final int RIGHT_BLOCK_DP = 140;
     private static final int RULE_DP = 2;
 
@@ -108,10 +106,15 @@ public final class TitleBar extends LinearLayout {
         time.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, Ui.textPx(a, Ui.isCompact(a) ? 24 : 26, false));
         time.setMaxLines(1);
         dayPart = Ui.text(a, "", Ui.Type.MICRO, night ? R.color.night_accent : R.color.ink_soft);
-        dayPart.setMaxLines(1);if(Ui.isTiny(a))dayPart.setVisibility(GONE);
+        dayPart.setMaxLines(1);
+        // Long, single-word day parts (e.g. POMERIGGIO) need the whole width next to the battery.
+        dayPart.setAutoSizeTextTypeUniformWithConfiguration(Ui.dp(a, 13),
+                Math.max(Ui.dp(a, 14), Math.round(dayPart.getTextSize())), 1,
+                android.util.TypedValue.COMPLEX_UNIT_PX);
+        if (Ui.isTiny(a)) dayPart.setVisibility(GONE);
         clockColumn.addView(time, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-        clockColumn.addView(dayPart, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-        right.addView(clockColumn, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+        clockColumn.addView(dayPart, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        right.addView(clockColumn, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         Ui.onRakuTap(right, this::speakWhereAndWhen);
         addView(right, new LayoutParams(Ui.dp(a,Ui.isTiny(a)?116:RIGHT_BLOCK_DP), LayoutParams.MATCH_PARENT));
 
@@ -177,7 +180,7 @@ public final class TitleBar extends LinearLayout {
         Context c = getContext();
         Calendar now = Calendar.getInstance();
         String pattern = DateFormat.is24HourFormat(c) ? "HH:mm" : "h:mm";
-        time.setText(new SimpleDateFormat(pattern, SPANISH).format(now.getTime()));
+        time.setText(new SimpleDateFormat(pattern, Language.locale()).format(now.getTime()));
 
         Intent status = battery != null ? battery : StatusCenter.stickyBattery(c);
         int pct = StatusCenter.batteryPercent(status);
@@ -278,7 +281,7 @@ public final class TitleBar extends LinearLayout {
 
     private String spokenWhereAndWhen() {
         String t = titleText == null ? "" : titleText.toString().trim();
-        String place = t.isEmpty() ? t : t.substring(0, 1).toUpperCase(SPANISH) + t.substring(1).toLowerCase(SPANISH);
+        String place = t.isEmpty() ? t : t.substring(0, 1).toUpperCase(Language.locale()) + t.substring(1).toLowerCase(Language.locale());
         return getContext().getString(R.string.kit_you_are_in, place, SpokenTime.timeSentence(Calendar.getInstance()));
     }
 

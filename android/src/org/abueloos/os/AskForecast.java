@@ -163,6 +163,7 @@ final class AskForecast {
 
     /** Full answer for "¿qué tiempo hace?" (today) or "¿y mañana?" (tomorrow). */
     static String spoken(Day d, boolean tomorrow, String place) {
+        if (Language.italian()) return italianWeather(d, tomorrow, place, false);
         if (d == null) return "Ahora mismo no tengo el tiempo. Prueba otra vez dentro de un rato.";
         String where = place == null || place.isEmpty() ? "" : " en " + place;
         StringBuilder sb = new StringBuilder();
@@ -181,6 +182,7 @@ final class AskForecast {
     /** One sentence for the day summary: "Hoy, nubes y claros, entre 3 y 14 grados; no va a llover." */
     static String oneLine(Day d) {
         if (d == null) return "";
+        if (Language.italian()) return italianWeather(d, false, "", true);
         String rain = d.rains() ? "va a llover " + d.rainWhen : "no va a llover";
         return "El tiempo de hoy: " + skyOr(d.sky, "variable") + ", entre " + d.min + " y " + d.max
                 + " grados; " + rain + ". " + advice(d, false);
@@ -204,6 +206,51 @@ final class AskForecast {
         if (d.max >= HOT_FROM_C) tips.add("bebe agua y no salgas en las horas de más sol");
         if (tips.isEmpty()) return "";
         return AskSayings.capitalize(String.join(" y ", tips)) + ".";
+    }
+
+    // Weather symbols are shared with AskScreen. Translate only at the speech boundary.
+    private static String italianSky(String sky) {
+        switch (sky) {
+            case "tormenta": return "temporale";
+            case "aguanieve": return "nevischio";
+            case "nieve": return "neve";
+            case "mucha nieve": return "neve intensa";
+            case "chubascos flojos": return "deboli rovesci";
+            case "chubascos": return "rovesci";
+            case "lluvia floja": return "pioggia leggera";
+            case "lluvia fuerte": return "pioggia forte";
+            case "lluvia": return "pioggia";
+            case "despejado": return "cielo sereno";
+            case "casi despejado": return "cielo quasi sereno";
+            case "nubes y claros": return "nuvole e schiarite";
+            case "nublado": return "cielo nuvoloso";
+            case "niebla": return "nebbia";
+            default: return "tempo variabile";
+        }
+    }
+
+    private static String italianWeather(Day day, boolean tomorrow, String place, boolean brief) {
+        if (day == null) return "Non riesco a controllare il meteo. Riprova tra poco.";
+        String where = place == null || place.isEmpty() ? "" : " a " + place;
+        StringBuilder out = new StringBuilder(tomorrow ? "Domani" : "Oggi").append(where).append(", ");
+        out.append(italianSky(day.sky)).append(". Minima di ").append(day.min)
+                .append(day.min == 1 ? " grado" : " gradi").append(" e massima di ").append(day.max)
+                .append(day.max == 1 ? " grado." : " gradi.");
+        if (!brief && !tomorrow && day.nowTemp != null)
+            out.append(" Ora ci sono ").append(day.nowTemp).append(" gradi, ").append(italianSky(day.nowSky)).append(".");
+        String period = "por la mañana".equals(day.rainWhen) ? " di mattina"
+                : "por la tarde".equals(day.rainWhen) ? " nel pomeriggio"
+                : "por la noche".equals(day.rainWhen) ? " di sera"
+                : "todo el día".equals(day.rainWhen) ? " per tutto il giorno" : "";
+        if (day.storm || day.snow || day.rains()) {
+            out.append(day.storm ? " Possibili temporali" : day.snow ? " Può nevicare" : " È prevista pioggia")
+                    .append(period).append(". Se esci, porta l’ombrello.");
+        } else out.append(" Non è prevista pioggia.");
+        int coldest = day.nowTemp == null || tomorrow ? day.min : Math.min(day.nowTemp, day.max);
+        if (coldest < VERY_COLD_BELOW_C) out.append(" Fa molto freddo. Copriti bene.");
+        else if (coldest < COAT_BELOW_C) out.append(" Fa fresco. Porta il cappotto.");
+        if (day.max >= HOT_FROM_C) out.append(" Bevi acqua ed evita di uscire nelle ore più calde.");
+        return out.toString();
     }
 
     private static String skyOr(String sky, String other) {

@@ -64,7 +64,7 @@ final class Lines {
         }
         Intent intent(Context c){return new Intent(c,VideoActivity.class).putExtra("line",id);}
         void call(Activity a){
-            if(CallBell.busy()||find(a,id)==null||a.getSystemService(KeyguardManager.class).isKeyguardLocked()){Toast.makeText(a,"Ya hay una llamada.",1).show();return;}
+            if(CallBell.busy()||find(a,id)==null||a.getSystemService(KeyguardManager.class).isKeyguardLocked()){Toast.makeText(a,AppText.get(R.string.line_busy),1).show();return;}
             a.startActivity(intent(a).putExtra("dial",true));
         }
     }
@@ -125,7 +125,7 @@ final class Lines {
     }
     static TextView face(Activity a,Line l){
         TextView v=button(a,l.name,0xff006557,()->l.call(a));
-        v.setCompoundDrawables(avatar(a,l),null,null,null);v.setContentDescription("Videollamar a "+l.name);return v;
+        v.setCompoundDrawables(avatar(a,l),null,null,null);v.setContentDescription(AppText.get(R.string.video_to)+l.name);return v;
     }
     static void open(Activity a){a.startActivity(new Intent(a,LinesActivity.class));}
 }
