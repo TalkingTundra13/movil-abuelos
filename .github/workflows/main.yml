@@ -1,0 +1,17 @@
+name: Generar Xcode
+on: [workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ejecutar XcodeGen
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+      - name: Guardar proyecto generado
+        uses: actions/upload-artifact@v4
+        with:
+          name: AbueloOSFamilia-Xcode
+          path: ios/AbueloOSFamilia.xcodeproj
